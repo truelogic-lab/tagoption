@@ -121,16 +121,50 @@ export default function History() {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [store]);
+  }, [store.refresh]);
 
-  const all = Array.isArray(store.tx) ? store.tx : [];
+  const all = useMemo(() => {
+    const transactions = Array.isArray(store.tx) ? store.tx : [];
+    const trades = [
+      ...(Array.isArray(store.closed) ? store.closed : []),
+      ...(Array.isArray(store.positions) ? store.positions : []),
+    ];
+
+    const tradesById = new Map(
+      trades.filter((trade) => trade?.id != null)
+        .map((trade) => [String(trade.id), trade])
+    );
+
+    return transactions.map((tx) => {
+      if (tx.type === "withdrawal-request") {
+        return { ...tx, type: "withdraw" };
+      }
+
+      if (tx.type !== "trade-open" && tx.type !== "trade-settle") {
+        return tx;
+      }
+
+      const trade = tx.reference
+        ? tradesById.get(String(tx.reference))
+        : null;
+
+      return trade ? {
+        ...tx,
+        market: trade.market,
+        contract: trade.contract,
+        stake: trade.stake,
+        payout: trade.payout,
+        result: trade.result,
+      } : tx;
+    });
+  }, [store.tx, store.closed, store.positions]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return all
       .filter((tx) => {
         if (filter === "deposit" && tx.type !== "deposit") return false;
-        if (filter === "withdraw" && tx.type !== "withdraw") return false;
+        if (filter === "withdraw" && tx.type !== "withdraw" && tx.type !== "withdrawal-request") return false;
         if (filter === "trade" && !tx.type?.startsWith("trade")) return false;
         if (q) {
           const hay = `${tx.type} ${tx.method ?? ""} ${tx.market ?? ""} ${tx.contract ?? ""}`.toLowerCase();
