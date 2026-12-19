@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import AppTopBar from "./AppTopBar";
 import AppBottomNav from "./AppBottomNav";
@@ -7,6 +7,8 @@ import InsufficientBalance from "./modals/InsufficientBalance";
 import EntryScanner from "./modals/EntryScanner";
 import NotificationsPanel from "./NotificationsPanel";
 import CelebrationToast from "./CelebrationToast";
+import TradeResultModal from "./TradeResultModal";
+import { hasSeen, markSeen } from "../../lib/seenTrades";
 import { useAppStore } from "./useAppStore";
 import { useNotifications } from "./useNotifications";
 import { getSession } from "../../lib/auth";
@@ -20,6 +22,8 @@ export default function AppLayout() {
   const [insufficient, setInsufficient] = useState(false);
   const [botResult, setBotResult] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [resultQueue, setResultQueue] = useState([]);
+  const appStartedAt = useRef(Date.now());
 
   // Read the session reactively so AppTopBar always has the current user,
   // even right after login (getSession can be called before localStorage writes).
@@ -47,6 +51,22 @@ export default function AppLayout() {
 
   const store = useAppStore();
   const { balance, positions } = store;
+
+  // Detect newly settled trades from both manual and automatic trading.
+  useEffect(() => {
+    const newlySettled = (store.closed || [])
+      .filter((trade) => {
+        if (!trade?.id || !trade.closedAt || hasSeen(trade.id)) return false;
+        const closedAt = new Date(trade.closedAt).getTime();
+        return Number.isFinite(closedAt) && closedAt >= appStartedAt.current;
+      })
+      .sort((a, b) => new Date(a.closedAt) - new Date(b.closedAt));
+
+    if (!newlySettled.length) return;
+
+    newlySettled.forEach((trade) => markSeen(trade.id));
+    setResultQueue((queue) => [...queue, ...newlySettled]);
+  }, [store.closed]);
   const { isDark, toggle: toggleTheme } = useTheme();
   const notif = useNotifications();
   usePayoutMultiplier();
@@ -122,6 +142,10 @@ export default function AppLayout() {
         clearing={notif.clearing}
       />
       <CelebrationToast />
+      <TradeResultModal
+        trade={resultQueue[0] || null}
+        onClose={() => setResultQueue((queue) => queue.slice(1))}
+      />
     </div>
   );
 }

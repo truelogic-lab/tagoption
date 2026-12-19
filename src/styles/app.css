@@ -4141,3 +4141,129 @@
 .digit-contract__grid button:disabled {
   opacity: .55;
 }
+
+/* Trade settlement result modal */
+.trade-result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .72);
+  backdrop-filter: blur(5px);
+  animation: tradeResultFade .2s ease;
+}
+
+.trade-result {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  padding: 30px 24px 24px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .35);
+  animation: tradeResultUp .25s ease;
+}
+
+.trade-result__close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--text-2);
+  font-size: 25px;
+}
+
+.trade-result__emoji {
+  margin: 4px 0 12px;
+  font-size: 58px;
+  line-height: 1.2;
+}
+
+.trade-result h2 {
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.trade-result__message {
+  margin-top: 5px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.trade-result__amount {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 24px 0 18px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-2);
+}
+
+.trade-result__amount span,
+.trade-result__details span {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.trade-result__amount strong {
+  font-size: 30px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-result--win .trade-result__amount strong { color: var(--green); }
+.trade-result--loss .trade-result__amount strong { color: var(--red); }
+
+.trade-result__details {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: left;
+}
+
+.trade-result__details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.trade-result__details strong {
+  max-width: 65%;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.trade-result__button {
+  width: 100%;
+  margin-top: 24px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.trade-result__button:hover { background: var(--red-2); }
+
+@keyframes tradeResultFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tradeResultUp {
+  from { opacity: 0; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
