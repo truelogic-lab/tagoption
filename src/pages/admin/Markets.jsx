@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   LuSearch, LuCircleCheck, LuCircleX, LuPencil, LuX,
+  LuRefreshCw, LuChartNoAxesColumnIncreasing,
 } from "react-icons/lu";
 import { adminApi } from "../../lib/api";
 import Spinner from "../../components/ui/Spinner";
@@ -10,232 +11,335 @@ export default function Markets() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: "", base: "", sortOrder: "" });
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (showLoader = true) => {
+    if (showLoader) setLoading(true);
     setError("");
     try {
       const data = await adminApi.markets();
       setRows(Array.isArray(data) ? data : []);
     } catch (e) {
-      setError(e.message || "Failed to load markets");
-      setRows([]);
+      setError(e.message || "Failed to load markets.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const toggle = async (m) => {
-    setBusy(m.id);
+  const toggle = async (market) => {
+    setBusy(market.id);
+    setNotice("");
     try {
-      await adminApi.toggleMarket(m.id, !m.enabled);
-      await load();
+      await adminApi.toggleMarket(market.id, !market.enabled);
+      setNotice(`${market.name} ${market.enabled ? "disabled" : "enabled"}.`);
+      await load(false);
     } catch (e) {
-      alert(e.message || "Failed to toggle");
+      setError(e.message || "Could not update market status.");
+    } finally {
+      setBusy(null);
     }
-    setBusy(null);
   };
 
-  const openEdit = (m) => {
-    setEditing(m);
+  const openEdit = (market) => {
+    setEditing(market);
     setForm({
-      name: m.name,
-      base: String(m.base),
-      sortOrder: String(m.sortOrder),
+      name: market.name ?? "",
+      base: String(market.base ?? ""),
+      sortOrder: String(market.sortOrder ?? ""),
     });
+    setError("");
+    setNotice("");
+  };
+
+  const closeEdit = () => {
+    if (!saving) setEditing(null);
   };
 
   const saveEdit = async (e) => {
     e.preventDefault();
-    if (!editing) return;
+    if (!editing || saving) return;
+
+    const base = Number(form.base);
+    const sortOrder = Number(form.sortOrder);
+
+    if (!form.name.trim() || !Number.isFinite(base) || !Number.isInteger(sortOrder)) {
+      setError("Enter a valid name, base price and whole-number sort order.");
+      return;
+    }
+
     setSaving(true);
+    setError("");
     try {
       await adminApi.editMarket(editing.id, {
-        name: form.name,
-        base: parseFloat(form.base),
-        sortOrder: parseInt(form.sortOrder, 10),
+        name: form.name.trim(),
+        base,
+        sortOrder,
       });
       setEditing(null);
-      await load();
-    } catch (err) {
-      alert(err.message || "Failed to save");
+      setNotice("Market updated successfully.");
+      await load(false);
+    } catch (e) {
+      setError(e.message || "Failed to save market.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
-  const filtered = rows.filter((m) => {
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    return (
-      m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((market) =>
+      String(market.id ?? "").toLowerCase().includes(q) ||
+      String(market.name ?? "").toLowerCase().includes(q)
     );
-  });
+  }, [rows, query]);
 
-  const enabledCount = rows.filter((m) => m.enabled).length;
+  const enabledCount = rows.filter((market) => market.enabled).length;
+  const disabledCount = rows.length - enabledCount;
 
   return (
-    <div className="adm-page">
-      <div className="adm-hero adm-hero--compact">
+    <div className="adm-page adm-markets-page">
+      <header className="adm-hero adm-hero--compact">
         <div>
           <h1 className="adm-hero__title">Markets</h1>
           <p className="adm-hero__sub">
-            {enabledCount} of {rows.length} enabled
+            Manage market availability and pricing.
           </p>
+        </div>
+        <button
+          type="button"
+          className="adm-market-refresh"
+          onClick={() => load()}
+          disabled={loading}
+          aria-label="Refresh markets"
+        >
+          <LuRefreshCw className={loading ? "is-spinning" : ""} />
+          Refresh
+        </button>
+      </header>
+
+      <div className="adm-market-overview">
+        <div>
+          <span>Total markets</span>
+          <strong>{rows.length}</strong>
+        </div>
+        <div>
+          <span>Enabled</span>
+          <strong className="is-enabled">{enabledCount}</strong>
+        </div>
+        <div>
+          <span>Disabled</span>
+          <strong>{disabledCount}</strong>
         </div>
       </div>
 
-      <div className="adm-searchbar">
-        <LuSearch />
-        <input
-          type="text"
-          placeholder="Filter by id or name"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+      <div className="adm-market-toolbar">
+        <div className="adm-market-search">
+          <LuSearch />
+          <input
+            type="search"
+            placeholder="Search by market name or ID"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button type="button" onClick={() => setQuery("")} aria-label="Clear search">
+              <LuX />
+            </button>
+          )}
+        </div>
+        <span className="adm-market-count">
+          {filtered.length} {filtered.length === 1 ? "market" : "markets"}
+        </span>
       </div>
 
+      {notice && (
+        <div className="adm-market-notice is-success">
+          <LuCircleCheck />
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice("")} aria-label="Dismiss">
+            <LuX />
+          </button>
+        </div>
+      )}
+
+      {error && !editing && (
+        <div className="adm-market-notice is-error">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError("")} aria-label="Dismiss">
+            <LuX />
+          </button>
+        </div>
+      )}
+
       {loading ? (
-        <div className="loading">
+        <div className="adm-market-loading">
           <Spinner size="md" tone="muted" />
           <span>Loading markets…</span>
         </div>
-      ) : error ? (
-        <div className="adm-state">{error}</div>
+      ) : error && rows.length === 0 ? (
+        <div className="adm-market-empty">
+          <strong>Markets could not be loaded</strong>
+          <span>{error}</span>
+          <button type="button" onClick={() => load()}>Try again</button>
+        </div>
       ) : filtered.length === 0 ? (
-        <div className="adm-state">No markets match.</div>
+        <div className="adm-market-empty">
+          <LuChartNoAxesColumnIncreasing />
+          <strong>No markets found</strong>
+          <span>Try another name or market ID.</span>
+        </div>
       ) : (
-        <div className="adm-rows">
-          {filtered.map((m) => (
-            <article className="adm-market" key={m.id}>
-              <div className="adm-market__body">
-                <strong>{m.name}</strong>
-                <span className="adm-market__id">{m.id}</span>
+        <section className="adm-market-list" aria-label="Market list">
+          <div className="adm-market-list__head">
+            <span>Market</span>
+            <span>Live price</span>
+            <span>Change</span>
+            <span>Base price</span>
+            <span>Status</span>
+            <span className="is-right">Actions</span>
+          </div>
+
+          {filtered.map((market) => (
+            <article className="adm-market-row" key={market.id}>
+              <div className="adm-market-identity">
+                <strong>{market.name}</strong>
+                <span>{market.id}</span>
               </div>
 
-              <div className="adm-market__stat">
-                <span className="adm-field__label">Price</span>
-                <strong>{Number(m.livePrice ?? 0).toFixed(2)}</strong>
-              </div>
-
-              <div className="adm-market__stat">
-                <span className="adm-field__label">Change</span>
-                <strong className={m.change >= 0 ? "is-pos" : "is-neg"}>
-                  {m.change >= 0 ? "+" : ""}
-                  {Number(m.change ?? 0).toFixed(2)}%
+              <div className="adm-market-cell" data-label="Live price">
+                <strong className="adm-market-price">
+                  {Number(market.livePrice ?? 0).toFixed(2)}
                 </strong>
               </div>
 
-              <div className="adm-market__stat">
-                <span className="adm-field__label">Base</span>
-                <strong>{m.base}</strong>
+              <div className="adm-market-cell" data-label="Change">
+                <strong className={Number(market.change ?? 0) >= 0 ? "is-pos" : "is-neg"}>
+                  {Number(market.change ?? 0) >= 0 ? "+" : ""}
+                  {Number(market.change ?? 0).toFixed(2)}%
+                </strong>
               </div>
 
-              <div className="adm-market__actions">
+              <div className="adm-market-cell" data-label="Base price">
+                <strong>{market.base}</strong>
+              </div>
+
+              <div className="adm-market-cell" data-label="Status">
+                <span className={`adm-market-status ${market.enabled ? "is-enabled" : "is-disabled"}`}>
+                  <i />
+                  {market.enabled ? "Enabled" : "Disabled"}
+                </span>
+              </div>
+
+              <div className="adm-market-actions">
                 <button
                   type="button"
-                  className="adm-btn adm-btn--sm"
-                  onClick={() => openEdit(m)}
-                  aria-label="Edit market"
+                  className="adm-market-action"
+                  onClick={() => openEdit(market)}
+                  aria-label={`Edit ${market.name}`}
+                  title="Edit market"
                 >
                   <LuPencil />
                 </button>
                 <button
                   type="button"
-                  className={`adm-btn adm-btn--sm ${
-                    m.enabled ? "adm-btn--danger" : "adm-btn--ok"
-                  }`}
-                  onClick={() => toggle(m)}
-                  disabled={busy === m.id}
+                  className={`adm-market-toggle ${market.enabled ? "is-disable" : "is-enable"}`}
+                  onClick={() => toggle(market)}
+                  disabled={busy === market.id}
                 >
-                  {m.enabled ? (
-                    <>
-                      <LuCircleX /> Disable
-                    </>
+                  {busy === market.id ? (
+                    "Updating…"
+                  ) : market.enabled ? (
+                    <><LuCircleX /> Disable</>
                   ) : (
-                    <>
-                      <LuCircleCheck /> Enable
-                    </>
+                    <><LuCircleCheck /> Enable</>
                   )}
                 </button>
               </div>
             </article>
           ))}
-        </div>
+        </section>
       )}
 
       {editing && (
-        <div
-          className="modal"
-          onClick={() => !saving && setEditing(null)}
-        >
-          <div className="modal__panel" onClick={(e) => e.stopPropagation()}>
-            <div className="modal__head">
-              <span className="modal__spacer" />
-              <h3 className="modal__title">Edit {editing.id}</h3>
-              <button
-                type="button"
-                className="modal__close"
-                onClick={() => !saving && setEditing(null)}
-                aria-label="Close"
-              >
+        <div className="adm-market-modal-backdrop" onMouseDown={closeEdit}>
+          <section
+            className="adm-market-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="adm-market-edit-title"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <header className="adm-market-modal__head">
+              <div>
+                <h2 id="adm-market-edit-title">Edit market</h2>
+                <p>{editing.id}</p>
+              </div>
+              <button type="button" onClick={closeEdit} disabled={saving} aria-label="Close">
                 <LuX />
               </button>
-            </div>
+            </header>
 
-            <form className="wallet-form" onSubmit={saveEdit}>
-              <label className="wallet-form__field">
-                <span>Name</span>
+            <form onSubmit={saveEdit}>
+              <label>
+                <span>Market name</span>
                 <input
                   type="text"
                   value={form.name}
-                  onChange={(e) =>
-                    setForm({ ...form, name: e.target.value })
-                  }
-                  className="wallet-form__input-text"
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
                   required
                 />
               </label>
-              <label className="wallet-form__field">
+
+              <label>
                 <span>Base price</span>
                 <input
                   type="number"
                   step="0.01"
                   value={form.base}
-                  onChange={(e) =>
-                    setForm({ ...form, base: e.target.value })
-                  }
-                  className="wallet-form__input-text"
+                  onChange={(e) => setForm({ ...form, base: e.target.value })}
                   required
                 />
               </label>
-              <label className="wallet-form__field">
+
+              <label>
                 <span>Sort order</span>
                 <input
                   type="number"
+                  step="1"
                   value={form.sortOrder}
-                  onChange={(e) =>
-                    setForm({ ...form, sortOrder: e.target.value })
-                  }
-                  className="wallet-form__input-text"
+                  onChange={(e) => setForm({ ...form, sortOrder: e.target.value })}
                   required
                 />
               </label>
-              <button
-                type="submit"
-                className="btn btn-blue wallet-form__submit"
-                disabled={saving}
-              >
-                {saving ? "Saving…" : "Save"}
-              </button>
+
+              {error && (
+                <div className="adm-market-form-error">{error}</div>
+              )}
+
+              <footer>
+                <button
+                  type="button"
+                  className="adm-market-cancel"
+                  onClick={closeEdit}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="adm-market-save" disabled={saving}>
+                  {saving ? "Saving…" : "Save changes"}
+                </button>
+              </footer>
             </form>
-          </div>
+          </section>
         </div>
       )}
     </div>
