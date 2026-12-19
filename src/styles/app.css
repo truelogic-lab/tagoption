@@ -3853,3 +3853,247 @@
   .positions__stats { padding: 12px 14px; }
   .positions__stat { padding: 2px 9px; }
 }
+
+/* User app — consistent landing page red theme */
+.app {
+  --blue: var(--red);
+}
+
+/* Primary actions and active navigation */
+.app .btn-blue,
+.app .btn-blue:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+.app .bottomnav__btn.is-active,
+.app .positions__tab.is-active,
+.app .chips__chip.is-active {
+  color: var(--red);
+}
+
+.app .positions__tab.is-active {
+  border-bottom-color: var(--red);
+}
+
+.app .chips__chip.is-active {
+  border-color: var(--red);
+  background: rgba(255, 45, 85, .08);
+}
+
+/* Trading market highlights */
+.app .chart__market {
+  background: rgba(255, 45, 85, .06);
+  border-color: rgba(255, 45, 85, .18);
+}
+
+.app .bottomnav__ai-badge {
+  background: var(--red);
+  box-shadow: 0 6px 20px rgba(255, 45, 85, .25);
+}
+
+/* Wallet and payment highlights */
+.app .topbar__wallet-badge {
+  background: var(--red);
+}
+
+.app .paylist__icon--blue {
+  background: rgba(255, 45, 85, .12);
+  color: var(--red);
+}
+
+/* Remove remaining blue hover states */
+.app .btn-blue:hover {
+  filter: brightness(.9);
+}
+
+
+/* Notifications — clean, readable and consistent with the red brand */
+.notif__panel {
+  max-width: 420px;
+  box-shadow: -12px 0 40px rgba(0,0,0,.16);
+}
+
+.notif__head {
+  align-items: center;
+  padding: 20px;
+}
+
+.notif__title {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.25px;
+}
+
+.notif__sub {
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.notif__action {
+  color: var(--red);
+  background: rgba(255,45,85,.08);
+  border-color: rgba(255,45,85,.2);
+  cursor: pointer;
+}
+
+.notif__action:hover:not(:disabled) {
+  background: rgba(255,45,85,.14);
+}
+
+.notif__action:disabled,
+.notif__clear:disabled,
+.notif__confirm button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.notif__body {
+  padding: 10px 16px;
+}
+
+.notif__row {
+  position: relative;
+  gap: 12px;
+  padding: 15px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.notif__row:hover:not(:disabled) {
+  background: var(--hover-bg);
+  border-color: var(--border);
+}
+
+.notif__row:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.notif__row.is-unread {
+  background: rgba(255,45,85,.045);
+  border-color: var(--border);
+}
+
+.notif__row.is-unread:hover:not(:disabled) {
+  background: rgba(255,45,85,.075);
+}
+
+.notif__icon--trade {
+  color: var(--red);
+  background: rgba(255,45,85,.10);
+}
+
+.notif__body-text strong {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.notif__body-text em {
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin-top: 4px;
+}
+
+.notif__time {
+  margin-top: 7px;
+}
+
+.notif__dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  background: var(--red);
+}
+
+.notif__read-label {
+  align-self: center;
+  color: var(--text-3);
+  font-size: 10px;
+}
+
+.notif__unread {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--text-3);
+  font-size: 10px;
+}
+
+.notif__empty {
+  padding: 100px 24px;
+}
+
+.notif__empty-icon {
+  background: rgba(255,45,85,.07);
+  border-color: rgba(255,45,85,.14);
+  color: var(--red);
+}
+
+.notif__empty p {
+  max-width: 260px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.notif__foot {
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+}
+
+.notif__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.notif__confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.notif__confirm button {
+  padding: 9px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.notif__confirm-cancel {
+  color: var(--text-2);
+  background: transparent;
+}
+
+.notif__confirm-delete {
+  color: #fff;
+  background: var(--red);
+  border-color: var(--red) !important;
+}
+
+@media (max-width: 520px) {
+  .notif__panel {
+    max-width: none;
+    border-left: 0;
+  }
+
+  .notif__head {
+    padding: 16px;
+  }
+
+  .notif__body {
+    padding: 8px 12px;
+  }
+}
