@@ -48,3 +48,34 @@ def to_cents(amount):
 
 def from_cents(cents):
     return cents / 100
+
+
+def resolve_contract_outcome(contract, market_name, win_rate=None):
+    """
+    Resolve Even/Odd against the market's actual server-side last digit.
+    Only digits 1-9 qualify. Zero is excluded and loses both contracts.
+    Other contract types retain the existing configured outcome logic.
+    """
+    from markets.feed import snapshot
+    from markets.models import Market
+
+    side = str(contract or "").strip().lower()
+
+    if side not in ("even", "odd"):
+        return roll_outcome(win_rate if win_rate is not None else effective_win_rate(None)[0]), None
+
+    market = Market.objects.filter(name=market_name).first()
+    if market is None:
+        market = Market.objects.filter(pk=market_name).first()
+
+    if market is None:
+        raise ValueError(f"Cannot resolve market for contract: {market_name}")
+
+    digit = int(snapshot(market.id, market.base)["lastDigit"])
+
+    if digit < 1 or digit > 9:
+        return "lost", digit
+
+    won = (digit % 2 == 0) if side == "even" else (digit % 2 == 1)
+    return ("won" if won else "lost"), digit
+

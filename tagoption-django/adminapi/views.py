@@ -292,7 +292,7 @@ def trades_list(request):
 @permission_classes([IsAuthenticated])
 @require_admin
 def force_settle(request, trade_id):
-    from trading.settlement import effective_win_rate, roll_outcome
+    from trading.settlement import effective_win_rate, resolve_contract_outcome
     from trading.views import _settle_locked
 
     result_override = request.data.get("result")
@@ -311,7 +311,9 @@ def force_settle(request, trade_id):
             result = result_override
         else:
             win_rate, _ = effective_win_rate(trade.user)
-            result = roll_outcome(win_rate)
+            result, _last_digit = resolve_contract_outcome(
+                trade.contract, trade.market, win_rate
+            )
 
         _settle_locked(trade, result)
 

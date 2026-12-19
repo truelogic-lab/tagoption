@@ -14,7 +14,11 @@ from accounts.notifications import Notification
 from wallet.models import Balance, Transaction
 
 from .models import AutoRun, Trade
-from .settlement import effective_payout_mult, effective_win_rate, roll_outcome
+from .settlement import (
+    effective_payout_mult,
+    effective_win_rate,
+    resolve_contract_outcome,
+)
 
 SETTLE_SECONDS = 1.4
 INTER_TRADE_SECONDS = 0.15
@@ -157,7 +161,9 @@ def _run_loop(run_pk):
 
             # Always settle the trade that was already opened — otherwise it
             # sits in escrow until the reaper picks it up 60 seconds later.
-            result = roll_outcome(win_rate)
+            result, _last_digit = resolve_contract_outcome(
+                trade.contract, trade.market, win_rate
+            )
             settled = _settle_trade(trade, result)
 
             if settled is None:

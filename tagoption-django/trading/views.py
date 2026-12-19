@@ -17,6 +17,7 @@ from .settlement import (
     from_cents,
     profit_cents,
     roll_outcome,
+    resolve_contract_outcome,
     to_cents,
 )
 
@@ -179,7 +180,9 @@ def settle(request, trade_id):
             return Response({"error": "Already settled"}, status=409)
 
         win_rate, _ = effective_win_rate(request.user)
-        result = roll_outcome(win_rate)
+        result, last_digit = resolve_contract_outcome(
+            trade.contract, trade.market, win_rate
+        )
 
         credit_cents = _settle_locked(trade, result)
 
@@ -191,6 +194,7 @@ def settle(request, trade_id):
             "stake": from_cents(trade.stake_cents),
             "payout": from_cents(trade.profit_cents),
             "result": result,
+            "lastDigit": last_digit,
             "credit": from_cents(credit_cents),
         }
     )

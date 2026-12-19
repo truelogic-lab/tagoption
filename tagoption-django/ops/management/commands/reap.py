@@ -16,7 +16,7 @@ from django.utils import timezone
 from accounts.models import new_id
 from accounts.notifications import Notification
 from trading.models import Trade
-from trading.settlement import effective_win_rate, roll_outcome
+from trading.settlement import effective_win_rate, resolve_contract_outcome
 from wallet.models import Balance, Transaction
 
 
@@ -35,7 +35,9 @@ def settle_one(trade):
             return None
 
         win_rate, _ = effective_win_rate(trade.user)
-        result = roll_outcome(win_rate)
+        result, _last_digit = resolve_contract_outcome(
+            trade.contract, trade.market, win_rate
+        )
         won = result == "won"
 
         balance = Balance.objects.select_for_update().get(user=trade.user)
