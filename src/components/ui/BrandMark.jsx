@@ -26,7 +26,7 @@ export default function BrandMark({ variant = "default", className = "" }) {
     <span className={`brand-mark brand-mark--${variant} ${className}`}>
       {showImage ? (
         <img
-          src={site.logo}
+          src={site.logo || "/logo.png"}
           alt={site.name}
           className="brand-mark__img"
           onError={() => setFailed(true)}
