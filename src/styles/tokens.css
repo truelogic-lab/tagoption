@@ -230,3 +230,29 @@ textarea,
   border: 1px solid rgba(234, 179, 8, 0.35);
   font-weight: 700;
 }
+
+/* Dark mode: keep numeric values clearly readable */
+.app[data-theme="dark"] {
+  --number-color: #ffffff;
+}
+
+.app[data-theme="dark"] .topbar__wallet-amount,
+.app[data-theme="dark"] .chart__market-price,
+.app[data-theme="dark"] .digits__pct,
+.app[data-theme="dark"] .digits__num,
+.app[data-theme="dark"] .digits__delta,
+.app[data-theme="dark"] .stake__value strong,
+.app[data-theme="dark"] .settings__row input,
+.app[data-theme="dark"] .actions__pct,
+.app[data-theme="dark"] .actions__payout,
+.app[data-theme="dark"] .positions__count,
+.app[data-theme="dark"] .positions__stat strong,
+.app[data-theme="dark"] .position__row strong,
+.app[data-theme="dark"] .position__live,
+.app[data-theme="dark"] .hist__amount,
+.app[data-theme="dark"] .hist__row-title,
+.app[data-theme="dark"] .withdraw__balance-amount,
+.app[data-theme="dark"] .withdraw__input input,
+.app[data-theme="dark"] .deposit__credit {
+  color: var(--number-color) !important;
+}
