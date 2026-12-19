@@ -258,8 +258,10 @@ export default function Trade() {
   };
 
 
-  // Keep checking the server after expiry. This covers temporary network
-  // failures and also detects settlement performed by the backend reaper.
+  // Keep checking the server after expiry without restarting the interval
+  // on every render. The server remains authoritative for settlement.
+  const refreshInFlight = store.refreshInFlight;
+
   useEffect(() => {
     if (!activePositionId) return;
 
@@ -269,16 +271,16 @@ export default function Trade() {
           await tradeApi.settle(activePositionId);
         } catch {
           // Already settled, temporarily unavailable, or not yet expired.
-          // The next poll checks again; the server remains authoritative.
+          // The next poll checks again.
         }
       }
 
-      await store.refreshInFlight();
+      await refreshInFlight();
     };
 
     const timer = setInterval(pollSettlement, 1500);
     return () => clearInterval(timer);
-  }, [activePositionId, store]);
+  }, [activePositionId, refreshInFlight]);
 
   useEffect(() => {
     if (!activePositionId) return;
