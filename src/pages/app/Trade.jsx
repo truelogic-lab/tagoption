@@ -258,8 +258,7 @@ export default function Trade() {
   };
 
 
-  // Keep checking the server after expiry without restarting the interval
-  // on every render. The server remains authoritative for settlement.
+  // Poll using the same trade-specific lock as countdown settlement.
   const refreshInFlight = store.refreshInFlight;
 
   useEffect(() => {
@@ -271,14 +270,15 @@ export default function Trade() {
         Date.now() >= expiryTimeRef.current &&
         !settlingRef.current
       ) {
-        settlingRef.current = true;
+        settlingRef.current = activePositionId;
 
         try {
           await tradeApi.settle(activePositionId);
+          // Keep the lock until the closed position is observed.
         } catch {
-          // Retry on the next poll if settlement is still pending.
-        } finally {
-          settlingRef.current = false;
+          if (settlingRef.current === activePositionId) {
+            settlingRef.current = null;
+          }
         }
       }
 
