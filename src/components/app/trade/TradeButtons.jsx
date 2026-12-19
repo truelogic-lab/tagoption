@@ -78,7 +78,6 @@ export default function TradeButtons({
         disabled={disabled || !!activeSide}
       >
         <span className="actions__name">
-          <span className={`actions__dot ${dotClass}`} />
           {side}
         </span>
       </button>
