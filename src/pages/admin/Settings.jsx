@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  LuCircleCheck, LuTriangleAlert, LuImage, LuGlobe, LuMail, LuType,
-  LuUpload, LuTrash2,
+  LuCircleCheck,
+  LuTriangleAlert,
+  LuImage,
+  LuGlobe,
+  LuMail,
+  LuUpload,
+  LuTrash2,
+  LuType,
 } from "react-icons/lu";
 import { adminApi } from "../../lib/api";
 import { setSiteConfig } from "../../lib/siteConfig";
@@ -20,8 +26,12 @@ function readFileAsDataUri(file) {
 
 async function pickImage(file) {
   if (!file) throw new Error("No file selected");
-  if (!file.type.startsWith("image/")) throw new Error("File must be an image");
-  if (file.size > MAX_BYTES) throw new Error("Image must be under 300 KB");
+  if (!file.type.startsWith("image/")) {
+    throw new Error("File must be an image");
+  }
+  if (file.size > MAX_BYTES) {
+    throw new Error("Image must be under 300 KB");
+  }
   return readFileAsDataUri(file);
 }
 
@@ -31,6 +41,7 @@ export default function Settings() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [uploadError, setUploadError] = useState("");
+
   const [name, setName] = useState("");
   const [logoData, setLogoData] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
@@ -42,26 +53,39 @@ export default function Settings() {
   const faviconInput = useRef(null);
 
   useEffect(() => {
+    let active = true;
+
     (async () => {
       try {
-        const c = await adminApi.siteConfig();
-        setName(c.name || "");
-        setLogoData(c.logoData || "");
-        setLogoUrl(c.logoUrl || "");
-        setFaviconData(c.faviconData || "");
-        setFaviconUrl(c.faviconUrl || "");
-        setSupportEmail(c.supportEmail || "");
+        const config = await adminApi.siteConfig();
+
+        if (!active) return;
+
+        setName(config.name || "");
+        setLogoData(config.logoData || "");
+        setLogoUrl(config.logoUrl || "");
+        setFaviconData(config.faviconData || "");
+        setFaviconUrl(config.faviconUrl || "");
+        setSupportEmail(config.supportEmail || "");
       } catch (e) {
-        setError(e.message || "Failed to load");
+        if (active) setError(e.message || "Failed to load settings");
+      } finally {
+        if (active) setLoading(false);
       }
-      setLoading(false);
     })();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleUpload = async (file, which) => {
     setUploadError("");
+    setSaved("");
+
     try {
       const data = await pickImage(file);
+
       if (which === "logo") {
         setLogoData(data);
         setLogoUrl("");
@@ -75,6 +99,8 @@ export default function Settings() {
   };
 
   const clearImage = (which) => {
+    setSaved("");
+
     if (which === "logo") {
       setLogoData("");
       setLogoUrl("");
@@ -86,13 +112,15 @@ export default function Settings() {
     }
   };
 
-  const save = async (e) => {
-    e.preventDefault();
+  const save = async (event) => {
+    event.preventDefault();
     setError("");
+    setUploadError("");
     setSaved("");
     setSaving(true);
+
     try {
-      const res = await adminApi.setSiteConfig({
+      const result = await adminApi.setSiteConfig({
         name,
         logoData,
         logoUrl,
@@ -100,14 +128,15 @@ export default function Settings() {
         faviconUrl,
         supportEmail,
       });
-      setSiteConfig(res);
+
+      setSiteConfig(result);
       window.dispatchEvent(new Event("tagoption:site-config"));
-      setSaved("Saved. Branding is live.");
-      setTimeout(() => setSaved(""), 2400);
+      setSaved("Settings saved. Your branding is now live.");
     } catch (e) {
-      setError(e.message || "Failed to save");
+      setError(e.message || "Failed to save settings");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   if (loading) {
@@ -123,181 +152,226 @@ export default function Settings() {
 
   const currentLogo = logoData || logoUrl;
   const currentFavicon = faviconData || faviconUrl;
+  const initial = (name?.[0] || "T").toUpperCase();
 
   return (
-    <div className="adm-page">
-      <div className="adm-hero adm-hero--compact">
+    <div className="adm-page adm-settings-page">
+      <header className="adm-hero adm-hero--compact">
         <div>
           <h1 className="adm-hero__title">Settings</h1>
           <p className="adm-hero__sub">
-            Site name, logo, favicon, and support email. Changes apply instantly.
+            Manage your site's identity and contact information.
           </p>
         </div>
-      </div>
+      </header>
 
-      <form className="adm-settings" onSubmit={save}>
-        <div className="adm-card">
-          <div className="adm-card__head">
-            <h2 className="adm-card__title"><LuImage /> Logo</h2>
+      <form className="adm-settings-form" onSubmit={save}>
+        <section className="adm-settings-section">
+          <div className="adm-settings-section__heading">
+            <div>
+              <h2><LuImage /> Site logo</h2>
+              <p>The main logo displayed throughout the platform.</p>
+            </div>
           </div>
 
-          <div className="adm-upload">
-            <div className="adm-upload__preview">
+          <div className="adm-settings-brand-row">
+            <div className="adm-settings-preview">
               {currentLogo ? (
-                <img src={currentLogo} alt="Site logo" />
+                <img src={currentLogo} alt="Current site logo" />
               ) : (
-                <span className="adm-upload__placeholder">
-                  {(name?.[0] || "T").toUpperCase()}
-                </span>
+                <span>{initial}</span>
               )}
             </div>
 
-            <div className="adm-upload__body">
-              <input
-                ref={logoInput}
-                type="file"
-                accept="image/*"
-                id="logo-upload"
-                className="adm-upload__file"
-                onChange={(e) => handleUpload(e.target.files?.[0], "logo")}
-              />
-              <label htmlFor="logo-upload" className="adm-btn">
-                <LuUpload /> Choose image
-              </label>
+            <div className="adm-settings-upload-info">
+              <strong>{currentLogo ? "Logo selected" : "No logo selected"}</strong>
+              <span>PNG or SVG · Maximum 300 KB</span>
 
-              {currentLogo && (
+              <div className="adm-settings-actions">
+                <input
+                  ref={logoInput}
+                  type="file"
+                  accept="image/*"
+                  id="logo-upload"
+                  hidden
+                  onChange={(e) => handleUpload(e.target.files?.[0], "logo")}
+                />
+
                 <button
                   type="button"
-                  className="adm-btn adm-btn--danger"
-                  onClick={() => clearImage("logo")}
+                  className="adm-settings-secondary"
+                  onClick={() => logoInput.current?.click()}
                 >
-                  <LuTrash2 /> Remove
+                  <LuUpload /> Choose image
                 </button>
-              )}
 
-              <p className="adm-upload__hint">
-                PNG or SVG. Max 300 KB. Falls back to the initial badge if empty.
-              </p>
+                {currentLogo && (
+                  <button
+                    type="button"
+                    className="adm-settings-remove"
+                    onClick={() => clearImage("logo")}
+                  >
+                    <LuTrash2 /> Remove
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          <label className="wallet-form__field">
-            <span>Or paste an image URL</span>
+          <div className="adm-settings-field">
+            <label htmlFor="settings-logo-url">Image URL</label>
             <input
+              id="settings-logo-url"
               type="url"
               value={logoUrl}
               onChange={(e) => {
                 setLogoUrl(e.target.value);
                 if (e.target.value) setLogoData("");
+                setSaved("");
               }}
-              placeholder="https://..."
-              className="wallet-form__input-text"
+              placeholder="https://example.com/logo.png"
             />
-          </label>
-        </div>
+            <small>Alternatively, use an image hosted at a public URL.</small>
+          </div>
+        </section>
 
-        <div className="adm-card">
-          <div className="adm-card__head">
-            <h2 className="adm-card__title"><LuGlobe /> Favicon</h2>
+        <section className="adm-settings-section">
+          <div className="adm-settings-section__heading">
+            <div>
+              <h2><LuGlobe /> Favicon</h2>
+              <p>The small icon displayed in the browser tab.</p>
+            </div>
           </div>
 
-          <div className="adm-upload">
-            <div className="adm-upload__preview adm-upload__preview--sm">
+          <div className="adm-settings-brand-row">
+            <div className="adm-settings-preview adm-settings-preview--small">
               {currentFavicon ? (
-                <img src={currentFavicon} alt="Favicon" />
+                <img src={currentFavicon} alt="Current favicon" />
               ) : (
-                <span className="adm-upload__placeholder">
-                  {(name?.[0] || "T").toUpperCase()}
-                </span>
+                <span>{initial}</span>
               )}
             </div>
 
-            <div className="adm-upload__body">
-              <input
-                ref={faviconInput}
-                type="file"
-                accept="image/*"
-                id="favicon-upload"
-                className="adm-upload__file"
-                onChange={(e) => handleUpload(e.target.files?.[0], "favicon")}
-              />
-              <label htmlFor="favicon-upload" className="adm-btn">
-                <LuUpload /> Choose favicon
-              </label>
+            <div className="adm-settings-upload-info">
+              <strong>{currentFavicon ? "Favicon selected" : "No favicon selected"}</strong>
+              <span>Square image · PNG recommended</span>
 
-              {currentFavicon && (
+              <div className="adm-settings-actions">
+                <input
+                  ref={faviconInput}
+                  type="file"
+                  accept="image/*"
+                  id="favicon-upload"
+                  hidden
+                  onChange={(e) => handleUpload(e.target.files?.[0], "favicon")}
+                />
+
                 <button
                   type="button"
-                  className="adm-btn adm-btn--danger"
-                  onClick={() => clearImage("favicon")}
+                  className="adm-settings-secondary"
+                  onClick={() => faviconInput.current?.click()}
                 >
-                  <LuTrash2 /> Remove
+                  <LuUpload /> Choose favicon
                 </button>
-              )}
 
-              <p className="adm-upload__hint">
-                Small square icon for the browser tab. PNG recommended.
-              </p>
+                {currentFavicon && (
+                  <button
+                    type="button"
+                    className="adm-settings-remove"
+                    onClick={() => clearImage("favicon")}
+                  >
+                    <LuTrash2 /> Remove
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="adm-card">
-          <div className="adm-card__head">
-            <h2 className="adm-card__title"><LuType /> Text</h2>
+          <div className="adm-settings-field">
+            <label htmlFor="settings-favicon-url">Favicon URL</label>
+            <input
+              id="settings-favicon-url"
+              type="url"
+              value={faviconUrl}
+              onChange={(e) => {
+                setFaviconUrl(e.target.value);
+                if (e.target.value) setFaviconData("");
+                setSaved("");
+              }}
+              placeholder="https://example.com/favicon.png"
+            />
+          </div>
+        </section>
+
+        <section className="adm-settings-section">
+          <div className="adm-settings-section__heading">
+            <div>
+              <h2><LuType /> Site information</h2>
+              <p>Control the name and public support contact.</p>
+            </div>
           </div>
 
-          <label className="wallet-form__field">
-            <span>Site name</span>
+          <div className="adm-settings-field">
+            <label htmlFor="settings-name">Site name</label>
             <input
+              id="settings-name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setSaved("");
+              }}
               placeholder="TagOption"
               maxLength={60}
-              className="wallet-form__input-text"
             />
-            <span className="adm-field__label">
-              Shown in headers, auth page, and the browser tab.
-            </span>
-          </label>
+            <small>Displayed in headers, authentication pages, and the browser tab.</small>
+          </div>
 
-          <label className="wallet-form__field">
-            <span><LuMail /> Support email</span>
+          <div className="adm-settings-field">
+            <label htmlFor="settings-support-email">
+              <LuMail /> Support email
+            </label>
             <input
+              id="settings-support-email"
               type="email"
               value={supportEmail}
-              onChange={(e) => setSupportEmail(e.target.value)}
+              onChange={(e) => {
+                setSupportEmail(e.target.value);
+                setSaved("");
+              }}
               placeholder="support@example.com"
               maxLength={254}
-              className="wallet-form__input-text"
             />
-          </label>
-        </div>
+          </div>
+        </section>
 
         {uploadError && (
-          <div className="adm-config__msg adm-config__msg--err">
-            <LuTriangleAlert /> {uploadError}
-          </div>
-        )}
-
-        {saved && (
-          <div className="adm-config__msg adm-config__msg--ok">
-            <LuCircleCheck /> {saved}
+          <div className="adm-settings-message is-error" role="alert">
+            <LuTriangleAlert />
+            <span>{uploadError}</span>
           </div>
         )}
 
         {error && (
-          <div className="adm-config__msg adm-config__msg--err">
-            <LuTriangleAlert /> {error}
+          <div className="adm-settings-message is-error" role="alert">
+            <LuTriangleAlert />
+            <span>{error}</span>
           </div>
         )}
 
-        <div className="adm-settings__actions">
-          <button className="btn btn-blue" disabled={saving}>
+        {saved && (
+          <div className="adm-settings-message is-success" role="status">
+            <LuCircleCheck />
+            <span>{saved}</span>
+          </div>
+        )}
+
+        <footer className="adm-settings-footer">
+          <span>Changes are applied across the site after saving.</span>
+          <button type="submit" disabled={saving}>
             {saving ? "Saving…" : "Save settings"}
           </button>
-        </div>
+        </footer>
       </form>
     </div>
   );
