@@ -60,7 +60,7 @@ export default function TradeButtons({
             return (
               <button
                 key={side}
-                className={\`actions__btn actions__btn--\${colour} is-stop\`}
+                className={`actions__btn actions__btn--${colour} is-stop`}
                 disabled
               >
                 {isStarting && (
@@ -85,11 +85,11 @@ export default function TradeButtons({
             return (
               <button
                 key={side}
-                className={\`actions__btn actions__btn--\${colour} is-result \${won ? "is-win" : "is-loss"}\`}
+                className={`actions__btn actions__btn--${colour} is-result ${won ? "is-win" : "is-loss"}`}
                 disabled
               >
                 <span className="actions__name">
-                  {won ? \`+$\${lastResult.amount.toFixed(2)}\` : \`-$\${lastResult.amount.toFixed(2)}\`}
+                  {won ? `+$${lastResult.amount.toFixed(2)}` : `-$${lastResult.amount.toFixed(2)}`}
                 </span>
               </button>
             );
@@ -98,7 +98,7 @@ export default function TradeButtons({
           return (
             <button
               key={side}
-              className={\`actions__btn actions__btn--\${colour} \${isOther ? "is-dim" : ""}\`}
+              className={`actions__btn actions__btn--${colour} ${isOther ? "is-dim" : ""}`}
               onClick={() => onPlace(side)}
               disabled={disabled || !!activeSide}
             >
