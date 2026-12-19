@@ -3,6 +3,16 @@ import { isLive, walletApi, tradeApi } from "../../lib/api";
 import { open, settle as settleEngine, profitOf } from "../../lib/tradeEngine";
 
 const KEY_PREFIX = "tagoption.store.";
+function normalizeTrade(trade, useCurrentTime = false) {
+  if (!trade) return trade;
+  return {
+    ...trade,
+    openedAt: trade.openedAt || trade.opened_at ||
+      (useCurrentTime ? new Date().toISOString() : null),
+    closedAt: trade.closedAt || trade.closed_at || null,
+  };
+}
+
 const EMPTY = {
   balance: 0, platformBalance: 0, escrowBalance: 0, volume: 0,
   positions: [], closed: [], tx: [],
@@ -43,49 +53,64 @@ export function useAppStore() {
 
   useEffect(() => { writeStore(key, state); }, [key, state]);
 
-  /** Pull everything fresh from the server. */
+  /** Pull each resource independently so one failed request cannot hide positions. */
   const refresh = useCallback(async () => {
     if (!isLive()) return;
-    try {
-      const [balance, open_, closed, history] = await Promise.all([
-        walletApi.balance(),
-        tradeApi.open(),
-        tradeApi.closed(),
-        walletApi.history(),
-      ]);
-      setState((s) => ({
-        ...s,
-        balance: balance?.amount ?? s.balance,
-        positions: open_ ?? s.positions,
-        closed: closed ?? s.closed,
-        tx: history ?? s.tx,
-      }));
-    } catch (e) {
-      // Network issue — keep cached state
-    }
+
+    const results = await Promise.allSettled([
+      walletApi.balance(),
+      tradeApi.open(),
+      tradeApi.closed(),
+      walletApi.history(),
+    ]);
+
+    const [balanceResult, openResult, closedResult, historyResult] = results;
+
+    setState((s) => ({
+      ...s,
+      ...(balanceResult.status === "fulfilled" && balanceResult.value?.amount != null
+        ? { balance: balanceResult.value.amount } : {}),
+      ...(openResult.status === "fulfilled" && Array.isArray(openResult.value)
+        ? { positions: openResult.value.map((trade) => normalizeTrade(trade)) } : {}),
+      ...(closedResult.status === "fulfilled" && Array.isArray(closedResult.value)
+        ? { closed: closedResult.value.map((trade) => normalizeTrade(trade)) } : {}),
+      ...(historyResult.status === "fulfilled" && Array.isArray(historyResult.value)
+        ? { tx: historyResult.value } : {}),
+    }));
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  /**
-   * Lightweight refresh during an auto run — pulls balance + trades but
-   * skips wallet history (which only changes on deposit/withdraw).
-   */
+  /** Refresh trades independently of wallet availability. */
   const refreshInFlight = useCallback(async () => {
-    if (!isLive()) return;
-    try {
-      const [balance, open_, closed] = await Promise.all([
-        walletApi.balance(),
-        tradeApi.open(),
-        tradeApi.closed(),
-      ]);
-      setState((s) => ({
-        ...s,
-        balance: balance?.amount ?? s.balance,
-        positions: open_ ?? s.positions,
-        closed: closed ?? s.closed,
-      }));
-    } catch {}
+    if (!isLive()) return { ok: true };
+
+    const results = await Promise.allSettled([
+      walletApi.balance(),
+      tradeApi.open(),
+      tradeApi.closed(),
+    ]);
+
+    const [balanceResult, openResult, closedResult] = results;
+
+    setState((s) => ({
+      ...s,
+      ...(balanceResult.status === "fulfilled" && balanceResult.value?.amount != null
+        ? { balance: balanceResult.value.amount } : {}),
+      ...(openResult.status === "fulfilled" && Array.isArray(openResult.value)
+        ? { positions: openResult.value.map((trade) => normalizeTrade(trade)) } : {}),
+      ...(closedResult.status === "fulfilled" && Array.isArray(closedResult.value)
+        ? { closed: closedResult.value.map((trade) => normalizeTrade(trade)) } : {}),
+    }));
+
+    const tradesLoaded =
+      openResult.status === "fulfilled" &&
+      closedResult.status === "fulfilled";
+
+    return {
+      ok: tradesLoaded,
+      error: tradesLoaded ? null : "Could not retrieve your trades. Please try again.",
+    };
   }, []);
 
   // Listen for a "reload-store" broadcast — fires when the auto run finishes
@@ -99,9 +124,9 @@ export function useAppStore() {
     const profit = profitOf(stake);
 
     if (isLive()) {
-      const position = await tradeApi.place({
+      const position = normalizeTrade(await tradeApi.place({
         marketId, marketName: market, contract, stake, auto,
-      });
+      }), true);
       setState((s) => ({
         ...s,
         balance: +(s.balance - stake).toFixed(2),

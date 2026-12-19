@@ -31,7 +31,9 @@ function money(n) {
 
 function timeAgo(iso) {
   if (!iso) return "";
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  const timestamp = new Date(iso).getTime();
+  if (!Number.isFinite(timestamp)) return "Recently";
+  const diff = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
   if (diff < 60) return `${diff}s ago`;
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
@@ -39,7 +41,7 @@ function timeAgo(iso) {
 }
 
 function fmtCountdown(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000));
+  const s = Number.isFinite(ms) ? Math.max(0, Math.floor(ms / 1000)) : 0;
   const m = Math.floor(s / 60);
   const r = s % 60;
   return `${m}:${String(r).padStart(2, "0")}`;
@@ -47,6 +49,8 @@ function fmtCountdown(ms) {
 
 export default function Positions() {
   const { store } = useOutletContext();
+  const refreshInFlight = store.refreshInFlight;
+  const refreshStore = store.refresh;
   const navigate = useNavigate();
 
   const [tab, setTab] = useState("open");
@@ -95,14 +99,17 @@ export default function Positions() {
     const tick = async () => {
       if (stopped || document.visibilityState !== "visible") return;
       try {
-        await store.refreshInFlight();
+        const result = await refreshInFlight();
+        if (result?.ok === false) {
+          throw new Error(result.error || "Unable to load positions");
+        }
         if (!stopped) {
           setLoadError(null);
           setFirstLoadDone(true);
         }
       } catch (e) {
         if (!stopped) {
-          if (!firstLoadDone) setLoadError(e?.message || "Unable to load positions");
+          setLoadError(e?.message || "Unable to load positions");
           setFirstLoadDone(true);
         }
       }
@@ -121,7 +128,7 @@ export default function Positions() {
       clearInterval(pollRef.current);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [store, firstLoadDone]);
+  }, [refreshInFlight]);
 
   useEffect(() => {
     const markStopping = ({ id }) => {
@@ -136,8 +143,8 @@ export default function Positions() {
         return next;
       });
     };
-    const refreshNow = () => { store.refreshInFlight(); };
-    const refreshEverything = () => { store.refresh(); };
+    const refreshNow = () => { refreshInFlight(); };
+    const refreshEverything = () => { refreshStore(); };
 
     const offPlaced = on("trade:placed", refreshNow);
     const offStopping = on("trade:stopping", markStopping);
@@ -156,7 +163,7 @@ export default function Positions() {
       offAutoStopping();
       offAutoStopped();
     };
-  }, [store]);
+  }, [refreshInFlight, refreshStore]);
 
   const matchesFilter = useCallback((t) => {
     if (filter === "auto") return Boolean(t.auto);
