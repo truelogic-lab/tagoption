@@ -161,8 +161,9 @@ def _run_loop(run_pk):
 
             # Always settle the trade that was already opened — otherwise it
             # sits in escrow until the reaper picks it up 60 seconds later.
+            expiry_at = trade.opened_at.timestamp() + SETTLE_SECONDS
             result, _last_digit = resolve_contract_outcome(
-                trade.contract, trade.market, win_rate
+                trade.contract, trade.market, win_rate, at=expiry_at
             )
             settled = _settle_trade(trade, result)
 

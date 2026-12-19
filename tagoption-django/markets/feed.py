@@ -74,12 +74,12 @@ def _price_at(symbol: str, base: Decimal, bucket: int) -> Decimal:
     return Decimal(f"{price:.2f}")
 
 
-def snapshot(symbol: str, base: Decimal, history_len: int = HISTORY_LEN) -> dict:
+def snapshot(symbol: str, base: Decimal, history_len: int = HISTORY_LEN, at: float | None = None) -> dict:
     """
     Current tick plus a trailing history window. History is recomputed from
     buckets, so it's identical across workers.
     """
-    b = _bucket()
+    b = _bucket(at)
     price = _price_at(symbol, base, b)
 
     history = [float(_price_at(symbol, base, b - i)) for i in range(history_len - 1, -1, -1)]

@@ -35,8 +35,11 @@ def settle_one(trade):
             return None
 
         win_rate, _ = effective_win_rate(trade.user)
+        expiry_at = trade.opened_at + timedelta(
+            milliseconds=settings.MANUAL_TRADE_MS
+        )
         result, _last_digit = resolve_contract_outcome(
-            trade.contract, trade.market, win_rate
+            trade.contract, trade.market, win_rate, at=expiry_at
         )
         won = result == "won"
 

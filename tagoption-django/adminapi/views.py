@@ -307,7 +307,9 @@ def force_settle(request, trade_id):
         if trade.status != Trade.STATUS_OPEN:
             return Response({"error": "Already settled"}, status=409)
 
-        if result_override in ("won", "lost"):
+        is_even_odd = str(trade.contract or "").strip().lower() in ("even", "odd")
+
+        if result_override in ("won", "lost") and not is_even_odd:
             result = result_override
         else:
             win_rate, _ = effective_win_rate(trade.user)
