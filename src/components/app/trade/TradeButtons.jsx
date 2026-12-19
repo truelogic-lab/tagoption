@@ -44,10 +44,7 @@ export default function TradeButtons({
             </span>
           )}
           {isRunning && (
-            <>
-              <span className="actions__name">Settling automatically</span>
-              <span className="actions__countdown">{fmtCountdown(secondsLeft)}</span>
-            </>
+            <span className="actions__countdown">{fmtCountdown(secondsLeft)}</span>
           )}
         </button>
       );

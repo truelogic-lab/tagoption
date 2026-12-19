@@ -3545,12 +3545,13 @@
 
 /* Countdown on the STOP button */
 .actions__countdown {
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  margin: auto;
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 1px;
   font-variant-numeric: tabular-nums;
-  opacity: 0.9;
+  text-align: center;
 }
 
 /* =============================================================
