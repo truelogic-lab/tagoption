@@ -2139,3 +2139,279 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Transactions — compact ledger */
+.adm-transactions {
+  gap: 18px;
+}
+
+.adm-transactions .adm-hero {
+  align-items: center;
+}
+
+.adm-tx-refresh {
+  flex-shrink: 0;
+}
+
+.adm-tx-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #E2E8ED;
+}
+
+.adm-tx-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-tx-filter__label {
+  color: #718096;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+
+.adm-transactions .adm-chips {
+  gap: 6px;
+}
+
+.adm-transactions .adm-chip {
+  padding: 7px 11px;
+  border-radius: 6px;
+  background: #fff;
+  border-color: #DCE5E9;
+  color: #64748B;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.adm-transactions .adm-chip.is-active {
+  background: #E8F6F8;
+  border-color: #B8DCE4;
+  color: #087F98;
+}
+
+.adm-tx-ledger {
+  width: 100%;
+  min-width: 0;
+}
+
+.adm-tx-ledger__head,
+.adm-tx-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(260px, 1.8fr) minmax(130px, .8fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.adm-tx-ledger__head {
+  padding: 10px 14px;
+  background: #F7FAFB;
+  border-top: 1px solid #E2E8ED;
+  border-bottom: 1px solid #E2E8ED;
+  color: #84919D;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .65px;
+  text-transform: uppercase;
+}
+
+.adm-tx-ledger__head .is-right {
+  text-align: right;
+}
+
+.adm-tx-row {
+  padding: 14px;
+  border-bottom: 1px solid #E9EFF2;
+  background: #fff;
+}
+
+.adm-tx-row:hover {
+  background: #FAFCFD;
+}
+
+.adm-tx-row__identity,
+.adm-tx-row__details,
+.adm-tx-row__amount {
+  min-width: 0;
+}
+
+.adm-tx-row__identity strong {
+  display: block;
+  overflow: hidden;
+  color: #243746;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-tx-row__identity span {
+  display: block;
+  margin-top: 4px;
+  color: #98A3AD;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+
+.adm-tx-row__details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+}
+
+.adm-tx-type {
+  color: #344454;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.adm-tx-status {
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #F1F5F7;
+  color: #64748B;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.adm-tx-status.is-completed {
+  background: #EAF7F0;
+  color: #16804B;
+}
+
+.adm-tx-status.is-pending {
+  background: #FFF6E5;
+  color: #A36B16;
+}
+
+.adm-tx-status.is-failed {
+  background: #FDEEEF;
+  color: #C43D50;
+}
+
+.adm-tx-method,
+.adm-tx-row__details time {
+  color: #84919D;
+  font-size: 10.5px;
+}
+
+.adm-tx-row__amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.adm-tx-row__amount strong {
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.adm-tx-row__amount strong.is-pos {
+  color: #16804B;
+}
+
+.adm-tx-row__amount strong.is-neg {
+  color: #C43D50;
+}
+
+.adm-tx-row__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.adm-tx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 42px 18px;
+  border-top: 1px solid #E2E8ED;
+  border-bottom: 1px solid #E2E8ED;
+  text-align: center;
+}
+
+.adm-tx-empty strong {
+  color: #344454;
+  font-size: 13px;
+}
+
+.adm-tx-empty span {
+  color: #84919D;
+  font-size: 11.5px;
+}
+
+@media (max-width: 760px) {
+  .adm-tx-ledger__head {
+    display: none;
+  }
+
+  .adm-tx-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+    padding: 13px 4px;
+  }
+
+  .adm-tx-row__identity {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .adm-tx-row__amount {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .adm-tx-row__details {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 6px 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .adm-transactions {
+    gap: 15px;
+  }
+
+  .adm-tx-filters {
+    gap: 12px;
+  }
+
+  .adm-transactions .adm-chip {
+    padding: 6px 9px;
+    font-size: 10.5px;
+  }
+
+  .adm-tx-row {
+    gap: 8px 10px;
+  }
+
+  .adm-tx-row__identity strong {
+    font-size: 11.5px;
+  }
+
+  .adm-tx-row__amount strong {
+    font-size: 12px;
+  }
+
+  .adm-tx-row__details time,
+  .adm-tx-method {
+    font-size: 9.5px;
+  }
+
+  .adm-tx-row__actions .adm-btn {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+}
