@@ -6,7 +6,6 @@ import {
   LuEye,
   LuEyeOff,
   LuUser,
-  LuArrowRight,
   LuTriangleAlert,
   LuCheck,
 } from "react-icons/lu";
@@ -125,8 +124,8 @@ export default function Auth() {
 
           <p className="auth__subtitle">
             {isLogin
-              ? "Sign in to access your trading account."
-              : "Set up your account to get started."}
+              ? "Enter your details to access your account."
+              : "Create an account to get started."}
           </p>
         </header>
 
@@ -264,8 +263,7 @@ export default function Auth() {
               </>
             ) : (
               <>
-                {isLogin ? "Sign In to Your Account" : "Create My Account"}
-                <LuArrowRight aria-hidden="true" />
+                {isLogin ? "Sign In" : "Create Account"}
               </>
             )}
           </button>
@@ -301,9 +299,8 @@ export default function Auth() {
           </h2>
 
           <p className="auth__aside-text">
-            Explore real-time charts and trading tools designed to help
-            you make informed decisions. Check available funding methods
-            and transaction terms before depositing.
+            Access market information, manage your account and keep track
+            of your trading activity.
           </p>
 
           <ul className="auth__perks">
