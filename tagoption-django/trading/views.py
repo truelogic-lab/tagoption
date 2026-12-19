@@ -224,7 +224,7 @@ def settle(request, trade_id):
             trade.contract,
             trade.market,
             win_rate,
-            at=expiry_at if is_even_odd else None,
+            at=expiry_at if is_market_contract else None,
         )
 
         credit_cents = _settle_locked(trade, result)
