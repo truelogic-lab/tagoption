@@ -266,12 +266,19 @@ export default function Trade() {
     if (!activePositionId) return;
 
     const pollSettlement = async () => {
-      if (expiryTimeRef.current && Date.now() >= expiryTimeRef.current) {
+      if (
+        expiryTimeRef.current &&
+        Date.now() >= expiryTimeRef.current &&
+        !settlingRef.current
+      ) {
+        settlingRef.current = true;
+
         try {
           await tradeApi.settle(activePositionId);
         } catch {
-          // Already settled, temporarily unavailable, or not yet expired.
-          // The next poll checks again.
+          // Retry on the next poll if settlement is still pending.
+        } finally {
+          settlingRef.current = false;
         }
       }
 
