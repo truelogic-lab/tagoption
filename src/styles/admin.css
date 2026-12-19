@@ -2415,3 +2415,256 @@
     font-size: 10px;
   }
 }
+
+/* Configuration page */
+.adm-config-page {
+  gap: 18px;
+}
+
+.adm-config-form {
+  width: 100%;
+  max-width: 900px;
+}
+
+.adm-config-section {
+  border-top: 1px solid #E2E8ED;
+}
+
+.adm-config-section__heading {
+  padding: 18px 0;
+  border-bottom: 1px solid #E9EFF2;
+}
+
+.adm-config-section__heading h2 {
+  margin: 0;
+  color: #263746;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.adm-config-section__heading p {
+  margin: 5px 0 0;
+  color: #84919D;
+  font-size: 11.5px;
+}
+
+.adm-config-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);
+  align-items: center;
+  gap: 24px;
+  padding: 19px 0;
+  border-bottom: 1px solid #E9EFF2;
+}
+
+.adm-config-field__info label {
+  display: block;
+  color: #344454;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.adm-config-field__info p {
+  margin: 5px 0 0;
+  color: #84919D;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.adm-config-field__control {
+  min-width: 0;
+}
+
+.adm-config-input {
+  display: flex;
+  align-items: center;
+  height: 39px;
+  border: 1px solid #DCE5E9;
+  border-radius: 7px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.adm-config-input:focus-within {
+  border-color: #0891B2;
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, .09);
+}
+
+.adm-config-input input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 11px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #263746;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-config-input > span {
+  flex-shrink: 0;
+  padding: 0 11px;
+  color: #84919D;
+  font-size: 11px;
+  border-left: 1px solid #E9EFF2;
+}
+
+.adm-config-input.is-readonly {
+  background: #F7FAFB;
+}
+
+.adm-config-input.is-readonly input {
+  color: #84919D;
+  cursor: not-allowed;
+}
+
+.adm-config-field__control small {
+  display: block;
+  margin-top: 6px;
+  color: #84919D;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.adm-config-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 22px;
+  padding: 17px 0;
+  border-top: 1px solid #E2E8ED;
+  border-bottom: 1px solid #E2E8ED;
+}
+
+.adm-config-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.adm-config-summary__label {
+  color: #718096;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.adm-config-summary strong {
+  color: #263746;
+  font-size: 23px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-config-summary strong.is-pos {
+  color: #16804B;
+}
+
+.adm-config-summary strong.is-neg {
+  color: #C43D50;
+}
+
+.adm-config-summary p {
+  max-width: 330px;
+  margin: 0;
+  color: #84919D;
+  font-size: 10.5px;
+  line-height: 1.6;
+  text-align: right;
+}
+
+.adm-config-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 15px;
+  padding: 11px 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.adm-config-message svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 15px;
+}
+
+.adm-config-message.is-success {
+  color: #16804B;
+}
+
+.adm-config-message.is-error {
+  color: #C43D50;
+}
+
+.adm-config-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 18px;
+}
+
+.adm-config-footer > span {
+  color: #84919D;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.adm-config-footer button {
+  min-height: 37px;
+  padding: 0 16px;
+  border: 1px solid #087F98;
+  border-radius: 7px;
+  background: #087F98;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+
+.adm-config-footer button:hover:not(:disabled) {
+  background: #066B80;
+}
+
+.adm-config-footer button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .adm-config-field {
+    grid-template-columns: 1fr;
+    gap: 11px;
+    padding: 16px 0;
+  }
+
+  .adm-config-field__control {
+    max-width: 100%;
+  }
+
+  .adm-config-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .adm-config-summary p {
+    text-align: left;
+  }
+
+  .adm-config-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .adm-config-footer button {
+    width: 100%;
+  }
+}
