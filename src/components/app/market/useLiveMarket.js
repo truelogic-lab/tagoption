@@ -1,81 +1,109 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { isLive, tradeApi } from "../../../lib/api";
 
-/**
- * Live market hook — pulls ticks from the server.
- *
- * Server:  GET /markets/:id/price → { price, change, lastDigit, history[] }
- * Client:  polls every `interval` ms, keeps the last `windowSize` raw points.
- *
- * The series is raw prices. Chart is responsible for scaling to the viewport;
- * pre-normalizing here caused the visible jump when windowSize changed,
- * because the same tick data was rescaled against a different min/max.
- */
 export function useLiveMarket({
   marketId = "R_10",
   basePrice = 9532.87,
   windowSize = 80,
   interval = 900,
 } = {}) {
-  const [price, setPrice] = useState(basePrice);
-  const [change, setChange] = useState(0);
-  const [lastDigit, setLastDigit] = useState(0);
-  const [history, setHistory] = useState([]);
-  const [error, setError] = useState(null);
-
-  const cancelled = useRef(false);
+  const [data, setData] = useState({
+    marketId: null,
+    price: basePrice,
+    change: 0,
+    lastDigit: 0,
+    history: [],
+    error: null,
+  });
 
   useEffect(() => {
-    if (!isLive()) return;
-    cancelled.current = false;
+    let active = true;
+
+    setData({
+      marketId,
+      price: Number(basePrice),
+      change: 0,
+      lastDigit: 0,
+      history: [],
+      error: null,
+    });
+
+    if (!isLive()) return () => { active = false; };
 
     async function poll() {
       try {
         const tick = await tradeApi.price(marketId);
-        if (cancelled.current || !tick) return;
+        if (!active || !tick || !Array.isArray(tick.history)) return;
 
-        setPrice(tick.price);
-        setChange(tick.change);
-        setLastDigit(tick.lastDigit);
+        const history = tick.history
+          .map(Number)
+          .filter(Number.isFinite)
+          .slice(-320);
 
-        const values = Array.isArray(tick.history) && tick.history.length
-          ? tick.history
-          : [tick.price];
-
-        // Keep the raw prices. Cap the buffer so it does not grow forever.
-        setHistory(values.slice(-320));
-        setError(null);
-      } catch (e) {
-        if (!cancelled.current) setError(e.message || "Failed to load price");
+        setData({
+          marketId,
+          price: Number(tick.price),
+          change: Number(tick.change),
+          lastDigit: Number(tick.lastDigit),
+          history,
+          error: null,
+        });
+      } catch (error) {
+        if (active) {
+          setData((previous) => ({
+            ...previous,
+            error: error.message || "Failed to load market price",
+          }));
+        }
       }
     }
 
     poll();
-    const id = setInterval(poll, interval);
+    const timer = setInterval(poll, interval);
+
     return () => {
-      cancelled.current = true;
-      clearInterval(id);
+      active = false;
+      clearInterval(timer);
     };
-  }, [marketId, interval]);
+  }, [marketId, basePrice, interval]);
 
-  // Zoom selects a window; the raw buffer is trimmed to that window here.
-  const series = history.slice(-windowSize);
+  const current = data.marketId === marketId
+    ? data
+    : {
+        price: Number(basePrice),
+        change: 0,
+        lastDigit: 0,
+        history: [],
+        error: null,
+      };
 
-  return { price, change, series, lastDigit, error };
+  return {
+    price: current.price,
+    change: current.change,
+    lastDigit: current.lastDigit,
+    series: current.history.slice(-windowSize),
+    error: current.error,
+  };
 }
 
-/**
- * Digit distribution — how often each last-digit has appeared in recent ticks.
- */
 export function useDigitDistribution(recentDigits = []) {
-  const [dist, setDist] = useState(() => Array.from({ length: 10 }, () => 10));
+  const [dist, setDist] = useState(() =>
+    Array.from({ length: 10 }, () => 10)
+  );
 
   useEffect(() => {
     if (!recentDigits.length) return;
+
     const counts = Array(10).fill(0);
-    for (const d of recentDigits) counts[d] += 1;
-    const total = recentDigits.length || 1;
-    setDist(counts.map((c) => (c / total) * 100));
+
+    for (const digit of recentDigits) {
+      if (Number.isInteger(digit) && digit >= 0 && digit <= 9) {
+        counts[digit] += 1;
+      }
+    }
+
+    const total = recentDigits.length;
+    setDist(counts.map((count) => (count / total) * 100));
   }, [recentDigits]);
 
   return dist;
