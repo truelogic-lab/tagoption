@@ -370,7 +370,7 @@ export default function Trade() {
       stake,
       targetProfit: target,
       stopLoss: stop,
-      market: botBanner?.market?.name ?? activeMarket?.name ?? "Volatility 10",
+      market: activeMarket.name,
     });
 
     emit("auto:started", {

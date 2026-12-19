@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from accounts.models import new_id
 from accounts.notifications import Notification
 from wallet.models import Balance, Transaction
+from markets.models import Market
 
 from .models import Trade
 from .serializers import TradeSerializer
@@ -99,6 +100,14 @@ def _place(request):
 
     if not market or not contract or stake in (None, ""):
         return Response({"error": "Invalid input"}, status=400)
+
+    selected_market = (
+        Market.objects.filter(name=market, enabled=True).first()
+        or Market.objects.filter(pk=market, enabled=True).first()
+    )
+    if selected_market is None:
+        return Response({"error": "Selected market is unavailable"}, status=400)
+    market = selected_market.name
 
     try:
         stake = float(stake)
@@ -232,6 +241,14 @@ def auto_start(request):
 
     if not count or not stake or not market:
         return Response({"error": "Invalid input"}, status=400)
+
+    selected_market = (
+        Market.objects.filter(name=market, enabled=True).first()
+        or Market.objects.filter(pk=market, enabled=True).first()
+    )
+    if selected_market is None:
+        return Response({"error": "Selected market is unavailable"}, status=400)
+    market = selected_market.name
 
     try:
         count = int(count)
