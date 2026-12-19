@@ -1,5 +1,5 @@
 import React from "react";
-import { LuSquare, LuRefreshCw } from "react-icons/lu";
+import { LuRefreshCw } from "react-icons/lu";
 
 function fmtCountdown(seconds) {
   if (seconds == null || seconds <= 0) return "0:00";
@@ -10,7 +10,6 @@ function fmtCountdown(seconds) {
 
 export default function TradeButtons({
   onPlace,
-  onStop,
   disabled,
   runState,
   activeSide,
@@ -32,8 +31,7 @@ export default function TradeButtons({
         <button
           key={side}
           className={`actions__btn actions__btn--${colour} is-stop`}
-          onClick={isStarting || isStopping ? undefined : onStop}
-          disabled={isStarting || isStopping}
+          disabled
         >
           {isStarting && (
             <span className="actions__name">
@@ -47,7 +45,7 @@ export default function TradeButtons({
           )}
           {isRunning && (
             <>
-              <span className="actions__name"><LuSquare /> STOP</span>
+              <span className="actions__name">Settling automatically</span>
               <span className="actions__countdown">{fmtCountdown(secondsLeft)}</span>
             </>
           )}

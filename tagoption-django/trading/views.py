@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.conf import settings
 from django.db import transaction as db_transaction
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
@@ -180,8 +183,26 @@ def settle(request, trade_id):
             return Response({"error": "Already settled"}, status=409)
 
         win_rate, _ = effective_win_rate(request.user)
+        is_even_odd = str(trade.contract or "").strip().lower() in ("even", "odd")
+
+        expiry_at = trade.opened_at + timedelta(
+            milliseconds=settings.MANUAL_TRADE_MS
+        )
+
+        if is_even_odd and timezone.now() < expiry_at:
+            return Response(
+                {
+                    "error": "Trade has not expired",
+                    "expiresAt": expiry_at.isoformat(),
+                },
+                status=409,
+            )
+
         result, last_digit = resolve_contract_outcome(
-            trade.contract, trade.market, win_rate
+            trade.contract,
+            trade.market,
+            win_rate,
+            at=expiry_at if is_even_odd else None,
         )
 
         credit_cents = _settle_locked(trade, result)

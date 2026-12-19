@@ -94,6 +94,8 @@ export default function Trade() {
 
   const resultTimer = useRef(null);
   const countdownTimer = useRef(null);
+  const expiryTimeRef = useRef(null);
+  const settlingRef = useRef(null);
 
   const payout = +(stake + profitOf(stake)).toFixed(2);
 
@@ -161,6 +163,32 @@ export default function Trade() {
     return null;
   };
 
+  const settleExpiredTrade = async (positionId) => {
+    if (!positionId || settlingRef.current === positionId) return;
+
+    settlingRef.current = positionId;
+    setRunState("stopping");
+    setTradeError(null);
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      try {
+        await tradeApi.settle(positionId);
+        await store.refreshInFlight();
+        emit("trade:stopping", { id: positionId, reason: "expiry" });
+        return;
+      } catch (error) {
+        // The server may receive the request just before the expiry boundary.
+        // Retry briefly; the server remains responsible for deciding the result.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    }
+
+    settlingRef.current = null;
+    setRunState("running");
+    setTradeError("Settlement is taking longer than expected. Your trade will be checked automatically.");
+    await store.refreshInFlight();
+  };
+
   const handleManualPlace = async (side) => {
     if (!activeMarket || activeSide) return;
 
@@ -201,20 +229,24 @@ export default function Trade() {
 
       store.refreshInFlight();
 
-      const total = Math.max(1, Math.round(manualMs / 1000));
-      setSecondsLeft(total);
+      expiryTimeRef.current = Date.now() + manualMs;
 
       if (countdownTimer.current) clearInterval(countdownTimer.current);
-      countdownTimer.current = setInterval(() => {
-        setSecondsLeft((s) => {
-          if (s == null || s <= 1) {
-            clearInterval(countdownTimer.current);
-            countdownTimer.current = null;
-            return 0;
-          }
-          return s - 1;
-        });
-      }, 1000);
+
+      const updateCountdown = () => {
+        const remainingMs = expiryTimeRef.current - Date.now();
+        const remaining = Math.max(0, Math.ceil(remainingMs / 1000));
+        setSecondsLeft(remaining);
+
+        if (remainingMs <= 0) {
+          clearInterval(countdownTimer.current);
+          countdownTimer.current = null;
+          settleExpiredTrade(position.id);
+        }
+      };
+
+      updateCountdown();
+      countdownTimer.current = setInterval(updateCountdown, 250);
     } catch (error) {
       setActiveSide(null);
       setActivePositionId(null);
@@ -225,38 +257,6 @@ export default function Trade() {
     }
   };
 
-  const handleManualStop = async () => {
-    setTradeError(null);
-
-    if (!activePositionId) {
-      setActiveSide(null);
-      setRunState("idle");
-      clearCountdown();
-      return;
-    }
-
-    emit("trade:stopping", {
-      id: activePositionId,
-      marketId: activeMarket?.id,
-      side: activeSide,
-    });
-
-    clearCountdown();
-    setRunState("stopping");
-
-    try {
-      // The server decides the outcome; the client cannot influence it.
-      // This just asks for settlement now instead of waiting for the reaper.
-      await tradeApi.settle(activePositionId);
-      store.refreshInFlight();
-    } catch (error) {
-      // If settlement fails the reaper will still close the trade when the
-      // window expires, so we surface the error without resetting run state.
-      setTradeError(getApiError(error, "Could not stop the trade. It will settle automatically."));
-      setRunState("running");
-      emit("trade:error", { message: getApiError(error, "Stop failed") });
-    }
-  };
 
   useEffect(() => {
     if (!activePositionId) return;
@@ -273,6 +273,8 @@ export default function Trade() {
     setActivePositionId(null);
     setActiveSide(null);
     setRunState("idle");
+    settlingRef.current = null;
+    expiryTimeRef.current = null;
     clearCountdown();
 
     emit("trade:stopped", { id: settled.id });
@@ -441,7 +443,6 @@ export default function Trade() {
           <SettingsRow target={target} stop={stop} multiplier={multiplier} onChange={onSetting} />
           <TradeButtons
             onPlace={handleManualPlace}
-            onStop={handleManualStop}
             disabled={auto.running}
             runState={runState}
             activeSide={activeSide}
