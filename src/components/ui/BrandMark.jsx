@@ -20,7 +20,7 @@ export default function BrandMark({ variant = "default", className = "" }) {
     setFailed(false);
   }, [site.logo]);
 
-  const showImage = Boolean(site.logo) && !failed;
+  const showImage = !failed;
 
   return (
     <span className={`brand-mark brand-mark--${variant} ${className}`}>
