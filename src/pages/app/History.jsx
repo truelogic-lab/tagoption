@@ -83,7 +83,7 @@ function describe(tx) {
       return {
         title: tx.market ? `${tx.contract || ""} · ${tx.market}` : "Trade settled",
         sub: won ? "Won" : "Lost",
-        amount: won ? credit : 0,
+        amount: won ? credit : -Math.abs(Number(tx.stake) || Math.abs(amount) || 0),
         tone: won ? "pos" : "neg",
         Icon: won ? LuArrowDown : LuArrowUp,
       };
