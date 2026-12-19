@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { LuArrowRight, LuSparkles } from "react-icons/lu";
+
 
 import Reveal from "../ui/Reveal";
 import Typewriter from "../ui/Typewriter";
@@ -41,7 +41,6 @@ export default function Hero() {
           <Reveal delay={160}>
             <div className="hero__actions">
               <Link to="/auth" className="btn btn-primary hero__btn">
-                <LuSparkles aria-hidden="true" />
                 <span>Create Your Account</span>
               </Link>
 
@@ -50,7 +49,6 @@ export default function Hero() {
                 className="btn btn-ghost hero__btn"
               >
                 <span>Explore the Platform</span>
-                <LuArrowRight aria-hidden="true" />
               </Link>
             </div>
           </Reveal>
