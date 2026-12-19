@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import "./SupportPrompt.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   LuX, LuSettings, LuCircleArrowDown, LuCircleArrowUp,
@@ -38,12 +39,13 @@ const GROUPS = [
 export default function Drawer({ open, onClose, user, darkTheme, onToggleDark }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [supportTarget, setSupportTarget] = useState(null);
 
   if (!open) return null;
 
   const go = (path) => { onClose(); navigate(path); };
 
-  const logout = () => {
+  const logout = (nextPath = "/") => {
     clearSession();
     try {
       Object.keys(localStorage)
@@ -55,8 +57,10 @@ export default function Drawer({ open, onClose, user, darkTheme, onToggleDark })
         .forEach((k) => localStorage.removeItem(k));
     } catch {}
     onClose();
-    navigate("/");
+    navigate(nextPath);
   };
+
+  const openSupport = (path, label) => setSupportTarget({ path, label });
 
   const initial =
     (user?.name?.trim()?.[0] || user?.email?.trim()?.[0] || "").toUpperCase();
@@ -92,7 +96,7 @@ export default function Drawer({ open, onClose, user, darkTheme, onToggleDark })
                     key={to}
                     type="button"
                     className={`drawer__row ${active ? "is-active" : ""}`}
-                    onClick={() => go(to)}
+                    onClick={() => group.label === "Support" ? openSupport(to, label) : go(to)}
                   >
                     <Icon {...ICON_PROPS} />
                     <span className="drawer__row-label">{label}</span>
@@ -128,6 +132,20 @@ export default function Drawer({ open, onClose, user, darkTheme, onToggleDark })
           </button>
         </footer>
       </div>
+      {supportTarget && (
+        <div className="support-prompt" onClick={() => setSupportTarget(null)} role="presentation">
+          <section className="support-prompt__panel" role="dialog" aria-modal="true" aria-labelledby="support-prompt-title" onClick={(event) => event.stopPropagation()}>
+            <div className="support-prompt__handle" />
+            <h2 id="support-prompt-title">Before you continue</h2>
+            <p>You're opening {supportTarget.label}. Would you like to stay signed in or log out first?</p>
+            <button type="button" className="support-prompt__primary" onClick={() => go(supportTarget.path)}>Continue while logged in</button>
+            <button type="button" className="support-prompt__secondary" onClick={() => logout(supportTarget.path)}>
+              <LuLogOut size={17} /> Log out and continue
+            </button>
+            <button type="button" className="support-prompt__cancel" onClick={() => setSupportTarget(null)}>Cancel</button>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
