@@ -1974,3 +1974,168 @@
     min-width: 620px;
   }
 }
+
+/* Admin layout correction — desktop and mobile */
+.adm {
+  grid-template-rows: 72px minmax(0, 1fr);
+}
+
+.adm__sidebar {
+  grid-row: 1 / span 2;
+}
+
+.adm__top {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.adm__main {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.adm-page {
+  margin-top: 0;
+  margin-bottom: 0;
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.adm .adm-hero {
+  align-items: flex-start;
+}
+
+.adm .adm-hero__title {
+  line-height: 1.25;
+}
+
+.adm .adm-hero__sub {
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .adm {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 64px minmax(0, 1fr);
+  }
+
+  .adm__top {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .adm__main {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .adm-page {
+    padding: 22px 18px 36px;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .adm .adm-hero {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .adm .adm-hero__title {
+    font-size: 22px;
+    line-height: 1.3;
+  }
+}
+
+@media (max-width: 560px) {
+  .adm-page {
+    padding: 20px 14px 32px;
+    gap: 16px;
+  }
+
+  .adm .adm-hero {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .adm .adm-hero__title {
+    font-size: 21px;
+  }
+
+  .adm .adm-hero__sub {
+    font-size: 12px;
+  }
+
+  .adm .adm-card__title {
+    font-size: 14px;
+  }
+
+  .adm .adm-kpi__label {
+    font-size: 10px;
+  }
+
+  .adm .adm-kpi__value {
+    font-size: 19px;
+  }
+
+  .adm-users-table {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .adm-users-table th,
+  .adm-users-table td {
+    padding: 10px 6px;
+    font-size: 10.5px;
+    overflow-wrap: anywhere;
+  }
+
+  .adm-users-table th:nth-child(4),
+  .adm-users-table td:nth-child(4) {
+    display: none;
+  }
+
+  .adm-users-table th:nth-child(1),
+  .adm-users-table td:nth-child(1) {
+    width: 28%;
+  }
+
+  .adm-users-table th:nth-child(2),
+  .adm-users-table td:nth-child(2) {
+    width: 34%;
+  }
+
+  .adm-users-table th:nth-child(3),
+  .adm-users-table td:nth-child(3) {
+    width: 17%;
+  }
+
+  .adm-users-table th:nth-child(5),
+  .adm-users-table td:nth-child(5) {
+    width: 21%;
+  }
+
+  .adm-users-adjust {
+    padding: 5px 4px;
+    font-size: 9px;
+    white-space: normal;
+  }
+
+  .adm-users-name {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  .adm-users-id {
+    font-size: 8px;
+    overflow-wrap: anywhere;
+  }
+}
