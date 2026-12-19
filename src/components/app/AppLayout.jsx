@@ -117,6 +117,9 @@ export default function AppLayout() {
         onMarkAllRead={notif.markAllRead}
         onMarkRead={notif.markRead}
         onClear={notif.clear}
+        markingIds={notif.markingIds}
+        markingAll={notif.markingAll}
+        clearing={notif.clearing}
       />
       <CelebrationToast />
     </div>

@@ -4097,3 +4097,11 @@
     padding: 8px 12px;
   }
 }
+
+
+.notif__error {
+  margin: 8px 0 0;
+  color: var(--red, #ff2d55);
+  font-size: 12px;
+  line-height: 1.4;
+}

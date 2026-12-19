@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
   LuX, LuArrowDown, LuArrowUp, LuRefreshCw, LuBell,
-  LuCheck, LuTrash2, LuCheckCheck,
+  LuTrash2, LuCheckCheck,
 } from "react-icons/lu";
 
 function timeAgo(value) {
@@ -44,15 +44,17 @@ export default function NotificationsPanel({
   clearing = false,
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const [clearError, setClearError] = useState("");
 
   if (!open) return null;
 
   const handleClear = async () => {
+    setClearError("");
     try {
       await onClear?.();
       setConfirmClear(false);
     } catch {
-      setConfirmClear(false);
+      setClearError("Couldn't clear notifications. Please try again.");
     }
   };
 
@@ -152,7 +154,10 @@ export default function NotificationsPanel({
                 <button
                   type="button"
                   className="notif__confirm-cancel"
-                  onClick={() => setConfirmClear(false)}
+                  onClick={() => {
+                    setConfirmClear(false);
+                    setClearError("");
+                  }}
                   disabled={clearing}
                 >
                   Cancel
@@ -176,6 +181,9 @@ export default function NotificationsPanel({
                 <LuTrash2 />
                 Clear notifications
               </button>
+            )}
+            {clearError && (
+              <p className="notif__error" role="alert">{clearError}</p>
             )}
           </footer>
         )}

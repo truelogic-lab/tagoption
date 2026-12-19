@@ -123,7 +123,10 @@ export function useNotifications() {
 
     try {
       if (isLive()) {
-        await notificationsApi.markAllRead();
+        const result = await notificationsApi.markAllRead();
+        if (result?.ok === false) {
+          throw new Error("Notifications could not be marked as read.");
+        }
       }
 
       setItems((list) => list.map((entry) => ({ ...entry, read: true })));
@@ -146,7 +149,10 @@ export function useNotifications() {
 
     try {
       if (isLive()) {
-        await notificationsApi.clear();
+        const result = await notificationsApi.clear();
+        if (result?.ok === false) {
+          throw new Error("Notifications could not be cleared.");
+        }
       }
 
       setItems([]);
