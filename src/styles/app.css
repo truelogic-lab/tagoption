@@ -4106,3 +4106,38 @@
   font-size: 12px;
   line-height: 1.4;
 }
+
+
+/* Matches / Differs digit selector */
+.digit-contract {
+  margin: 0 16px 14px;
+}
+.digit-contract__label {
+  margin-bottom: 9px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+.digit-contract__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+.digit-contract__grid button {
+  min-height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.digit-contract__grid button.is-selected {
+  border-color: var(--red);
+  background: rgba(255, 45, 85, .12);
+  color: var(--red);
+}
+.digit-contract__grid button:disabled {
+  opacity: .55;
+}

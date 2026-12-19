@@ -1,4 +1,5 @@
 from datetime import timedelta
+import re
 
 from django.conf import settings
 from django.db import transaction as db_transaction
@@ -101,6 +102,14 @@ def _place(request):
     if not market or not contract or stake in (None, ""):
         return Response({"error": "Invalid input"}, status=400)
 
+    contract_text = str(contract).strip()
+    normalized = contract_text.lower()
+    if normalized not in ("even", "odd", "over", "under"):
+        match = re.fullmatch(r"(matches|differs)\s+([0-9])", normalized)
+        if not match:
+            return Response({"error": "Invalid contract"}, status=400)
+        contract_text = f"{match.group(1).title()} {match.group(2)}"
+
     selected_market = (
         Market.objects.filter(name=market, enabled=True).first()
         or Market.objects.filter(pk=market, enabled=True).first()
@@ -138,7 +147,7 @@ def _place(request):
         trade = Trade.objects.create(
             user=request.user,
             market=market,
-            contract=contract,
+            contract=contract_text,
             stake_cents=stake_cents,
             profit_cents=profit,
             status=Trade.STATUS_OPEN,
@@ -192,13 +201,17 @@ def settle(request, trade_id):
             return Response({"error": "Already settled"}, status=409)
 
         win_rate, _ = effective_win_rate(request.user)
-        is_even_odd = str(trade.contract or "").strip().lower() in ("even", "odd")
+        normalized_contract = str(trade.contract or "").strip().lower()
+        is_digit_contract = bool(re.fullmatch(
+            r"(matches|differs)\s+[0-9]", normalized_contract
+        ))
+        is_market_contract = normalized_contract in ("even", "odd") or is_digit_contract
 
         expiry_at = trade.opened_at + timedelta(
             milliseconds=settings.MANUAL_TRADE_MS
         )
 
-        if is_even_odd and timezone.now() < expiry_at:
+        if is_market_contract and timezone.now() < expiry_at:
             return Response(
                 {
                     "error": "Trade has not expired",

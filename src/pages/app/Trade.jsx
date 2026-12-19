@@ -74,6 +74,7 @@ export default function Trade() {
   }, [price]);
 
   const [category, setCategory] = useState("evenodd");
+  const [selectedDigit, setSelectedDigit] = useState(7);
   const [mode, setMode] = useState("manual");
   const [stake, setStake] = useState(10);
   const [target, setTarget] = useState(0);
@@ -465,7 +466,7 @@ export default function Trade() {
         </div>
       )}
 
-      <ModeToggle value={mode} onChange={setMode} disabled={auto.running || runState !== "idle"} />
+      <ModeToggle value={mode} onChange={setMode} disabled={auto.running || runState !== "idle" || category === "matches"} />
 
       {mode === "manual" ? (
         <>
@@ -473,6 +474,9 @@ export default function Trade() {
           <StakeChips value={stake} onChange={setStake} />
           <SettingsRow target={target} stop={stop} multiplier={multiplier} onChange={onSetting} />
           <TradeButtons
+            category={category}
+            selectedDigit={selectedDigit}
+            onDigitChange={setSelectedDigit}
             onPlace={handleManualPlace}
             disabled={auto.running}
             runState={runState}

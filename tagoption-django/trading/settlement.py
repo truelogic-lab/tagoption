@@ -10,6 +10,7 @@ or a settings change and redeploy.
 """
 
 import random
+import re
 from decimal import Decimal
 
 from django.conf import settings
@@ -62,7 +63,10 @@ def resolve_contract_outcome(contract, market_name, win_rate=None, at=None):
 
     side = str(contract or "").strip().lower()
 
-    if side not in ("even", "odd"):
+    match = re.fullmatch(r"(matches|differs)\s+([0-9])", side)
+    digit_contract = (match.group(1), int(match.group(2))) if match else None
+
+    if side not in ("even", "odd") and digit_contract is None:
         if win_rate is None:
             raise ValueError("win_rate is required for this contract")
         return roll_outcome(win_rate), None
@@ -76,6 +80,11 @@ def resolve_contract_outcome(contract, market_name, win_rate=None, at=None):
 
     tick_time = at.timestamp() if hasattr(at, "timestamp") else at
     digit = int(snapshot(market.id, market.base, at=tick_time)["lastDigit"])
+
+    if digit_contract is not None:
+        kind, target = digit_contract
+        won = digit == target if kind == "matches" else digit != target
+        return ("won" if won else "lost"), digit
 
     if digit < 1 or digit > 9:
         return "lost", digit
