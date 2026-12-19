@@ -21,8 +21,8 @@ export default function EntryScanner({ open, onClose, onLoadBot }) {
   );
 
   const {
-    running, progress, total, currentMarket, result, error, start, reset,
-  } = useScanner(enabledMarkets);
+    running, progress, total, currentMarket, result, error, start, stop, reset,
+  } = useScanner();
 
   // Holds the currently-playing scanner sweep so it can be stopped if the
   // user closes the modal mid-scan. A 6s loop running after the modal is
@@ -50,7 +50,12 @@ export default function EntryScanner({ open, onClose, onLoadBot }) {
 
   if (!open) return null;
 
-  const close = () => { stopScannerAudio(); reset(); onClose(); };
+  const close = () => {
+    stopScannerAudio();
+    stop();
+    reset();
+    onClose();
+  };
 
   const loadBot = () => {
     if (!result) return;

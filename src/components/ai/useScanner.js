@@ -1,99 +1,72 @@
 import { useCallback, useRef, useState } from "react";
-import { isLive, tradeApi, http } from "../../lib/api";
-
-/**
- * Market scanner.
- *
- * Reads the actual tick history for each market and computes real statistics
- * from it — no random scoring, no coin-flip signals.
- *
- * What we compute per market:
- *   - digitDistribution: how often each digit 0-9 has landed in the last N ticks
- *   - evenOddRatio:      the actual Even / Odd split over the last N ticks
- *   - streak:            the current length of the running Even or Odd streak
- *   - volatility:        standard deviation of tick deltas, normalised to %
- *   - momentum:          sign + magnitude of the price trend over the window
- *
- * The "pick" is whichever market has the strongest divergence from its own
- * recent baseline. The user sees the numbers that produced the pick — no
- * black box, no invented confidence.
- */
+import { tradeApi } from "../../lib/api";
 
 const WINDOW = 60;
-const SCAN_STEPS = 13;
-
-function digitsFromHistory(history) {
-  // history is an array of prices; last digit = |floor(price * 100)| % 10
-  return history.map((p) => Math.abs(Math.floor(p * 100)) % 10);
-}
 
 function analyse(history) {
-  if (!history || history.length < 10) return null;
+  if (!Array.isArray(history) || history.length < WINDOW) return null;
 
-  const window = history.slice(-WINDOW);
-  const digits = digitsFromHistory(window);
+  const prices = history.slice(-WINDOW);
+  const digits = prices.map((price) => Math.abs(Math.round(Number(price) * 100)) % 10);
 
-  // Digit distribution
-  const counts = Array(10).fill(0);
-  digits.forEach((d) => { counts[d] += 1; });
-  const total = digits.length;
-  const distribution = counts.map((c) => c / total);
+  if (digits.some((digit) => !Number.isFinite(digit))) return null;
 
-  // Even / Odd split
-  const even = digits.filter((d) => d % 2 === 0).length;
-  const odd = digits.length - even;
-  const evenRatio = even / digits.length;
+  const even = digits.filter((digit) => digit % 2 === 0).length;
+  const odd = WINDOW - even;
+  const evenRatio = even / WINDOW;
 
-  // Current streak
   let streak = 1;
-  let streakType = digits[digits.length - 1] % 2 === 0 ? "Even" : "Odd";
-  for (let i = digits.length - 2; i >= 0; i--) {
+  const streakType = digits[WINDOW - 1] % 2 === 0 ? "Even" : "Odd";
+
+  for (let i = WINDOW - 2; i >= 0; i--) {
     const type = digits[i] % 2 === 0 ? "Even" : "Odd";
-    if (type === streakType) streak++;
-    else break;
+    if (type !== streakType) break;
+    streak++;
   }
 
-  // Volatility — stdev of deltas, as % of mean price
   const deltas = [];
-  for (let i = 1; i < window.length; i++) {
-    deltas.push((window[i] - window[i - 1]) / window[i - 1]);
+  for (let i = 1; i < prices.length; i++) {
+    const previous = Number(prices[i - 1]);
+    const current = Number(prices[i]);
+    if (previous > 0 && Number.isFinite(current)) {
+      deltas.push((current - previous) / previous);
+    }
   }
-  const mean = deltas.reduce((a, b) => a + b, 0) / (deltas.length || 1);
-  const variance = deltas.reduce((a, d) => a + (d - mean) ** 2, 0) / (deltas.length || 1);
+
+  const mean = deltas.reduce((sum, value) => sum + value, 0) / (deltas.length || 1);
+  const variance = deltas.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (deltas.length || 1);
   const volatility = Math.sqrt(variance) * 100;
 
-  // Momentum — % change from start to end of window
-  const momentum = ((window[window.length - 1] - window[0]) / window[0]) * 100;
+  const first = Number(prices[0]);
+  const last = Number(prices[prices.length - 1]);
+  const momentum = first > 0 ? ((last - first) / first) * 100 : 0;
 
   return {
-    distribution,
     evenRatio,
-    oddRatio: 1 - evenRatio,
+    oddRatio: odd / WINDOW,
     streak,
     streakType,
     volatility,
     momentum,
-    sample: window.length,
+    sample: WINDOW,
   };
 }
 
-/**
- * Rank markets by how far their even/odd ratio deviates from a fair 50/50.
- * A strong deviation is a real, measurable fact — not a prediction.
- */
-function rankByDivergence(analyses) {
+function rankMarkets(analyses) {
   return Object.entries(analyses)
-    .filter(([, a]) => a !== null)
-    .map(([marketId, a]) => {
-      const divergence = Math.abs(a.evenRatio - 0.5);
-      return { marketId, analysis: a, divergence };
-    })
+    .filter(([, analysis]) => analysis)
+    .map(([marketId, analysis]) => ({
+      marketId,
+      analysis,
+      divergence: Math.abs(analysis.evenRatio - 0.5),
+    }))
     .sort((a, b) => b.divergence - a.divergence);
 }
 
-export function useScanner(markets = []) {
+export function useScanner() {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [total, setTotal] = useState(0);
   const [currentMarket, setCurrentMarket] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -101,6 +74,7 @@ export function useScanner(markets = []) {
 
   const reset = useCallback(() => {
     setProgress(0);
+    setTotal(0);
     setResult(null);
     setCurrentMarket(null);
     setError(null);
@@ -109,76 +83,96 @@ export function useScanner(markets = []) {
   const stop = useCallback(() => {
     cancelled.current = true;
     setRunning(false);
+    setCurrentMarket(null);
   }, []);
 
   const start = useCallback(async () => {
-    if (running || !markets.length) return;
+    if (running) return;
+
     cancelled.current = false;
     setRunning(true);
     reset();
 
-    const analyses = {};
+    try {
+      // Fetch a fresh snapshot directly from the deployed market API.
+      const freshMarkets = await tradeApi.markets();
 
-    // Walk each market, fetch its ticks, analyse them
-    for (let i = 0; i < markets.length; i++) {
-      if (cancelled.current) break;
-      const m = markets[i];
-      setCurrentMarket(m);
-      setProgress(i + 1);
+      if (cancelled.current) return;
 
-      try {
-        const tick = await tradeApi.price(m.id);
-        if (tick?.history?.length) {
-          analyses[m.id] = analyse(tick.history);
-        }
-      } catch {
-        analyses[m.id] = null;
+      const activeMarkets = Array.isArray(freshMarkets)
+        ? freshMarkets.filter((market) => market.active === true)
+        : [];
+
+      setTotal(activeMarkets.length);
+
+      if (!activeMarkets.length) {
+        setError("No active markets are currently available.");
+        setRunning(false);
+        return;
       }
 
-      await new Promise((r) => setTimeout(r, 200));
-    }
+      const analyses = {};
 
-    if (cancelled.current) return;
+      // Every market is analysed from the same fresh backend snapshot.
+      for (let i = 0; i < activeMarkets.length; i++) {
+        if (cancelled.current) return;
 
-    // Rank and pick the strongest divergence
-    const ranked = rankByDivergence(analyses);
-    if (!ranked.length) {
-      setError("Not enough market data to scan.");
+        const market = activeMarkets[i];
+        setCurrentMarket(market);
+        setProgress(i + 1);
+
+        analyses[market.id] = analyse(market.history);
+
+        // Allow the scan progress to render while processing markets.
+        await new Promise((resolve) => setTimeout(resolve, 80));
+      }
+
+      if (cancelled.current) return;
+
+      const ranked = rankMarkets(analyses);
+
+      if (!ranked.length) {
+        setError("Not enough recent market history to complete the scan.");
+        setCurrentMarket(null);
+        setRunning(false);
+        return;
+      }
+
+      const best = ranked[0];
+      const analysis = best.analysis;
+      const market = activeMarkets.find((item) => item.id === best.marketId);
+
+      setResult({
+        market,
+        signal: analysis.evenRatio > analysis.oddRatio ? "Even" : "Odd",
+        evenRatio: analysis.evenRatio,
+        oddRatio: analysis.oddRatio,
+        streak: analysis.streak,
+        streakType: analysis.streakType,
+        volatility: analysis.volatility,
+        momentum: analysis.momentum,
+        sample: analysis.sample,
+        alternates: ranked.slice(1, 4).map((item) => ({
+          market: activeMarkets.find((m) => m.id === item.marketId),
+          analysis: item.analysis,
+        })),
+      });
+
+      setCurrentMarket(null);
       setRunning(false);
-      return;
+    } catch (err) {
+      if (!cancelled.current) {
+        setError(err?.message || "Could not retrieve the latest market data.");
+        setCurrentMarket(null);
+        setRunning(false);
+      }
     }
-
-    const best = ranked[0];
-    const a = best.analysis;
-    const market = markets.find((m) => m.id === best.marketId);
-
-    // The signal is the side currently showing a statistically unusual run
-    const signal = a.evenRatio > 0.5 ? "Even" : "Odd";
-
-    setResult({
-      market,
-      signal,
-      // Real numbers from the analysis — not invented
-      evenRatio: a.evenRatio,
-      oddRatio: a.oddRatio,
-      streak: a.streak,
-      streakType: a.streakType,
-      volatility: a.volatility,
-      momentum: a.momentum,
-      sample: a.sample,
-      alternates: ranked.slice(1, 4).map((r) => ({
-        market: markets.find((m) => m.id === r.marketId),
-        analysis: r.analysis,
-      })),
-    });
-    setCurrentMarket(null);
-    setRunning(false);
-  }, [running, markets, reset]);
+  }, [running, reset]);
 
   return {
     running,
     progress,
-    total: markets.length,
+    total,
     currentMarket,
     result,
     error,
