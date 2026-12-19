@@ -11,12 +11,6 @@ export default function Hero() {
     <section className="hero hero--cinematic">
       <div className="container hero__inner">
         <div className="hero__content">
-          <Reveal delay={40}>
-            <span className="section-eyebrow">
-              See the Market Differently.
-            </span>
-          </Reveal>
-
           <Reveal delay={80}>
             <h1 className="hero__title">
               <span className="hero__title-lead">Trade With</span>
