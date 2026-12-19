@@ -146,7 +146,10 @@ export default function AdminLayout() {
           <LuMenu />
         </button>
 
-        <span className="adm__top-title">{title}</span>
+        <div className="adm__top-heading">
+          <span className="adm__top-eyebrow">ADMIN CONSOLE</span>
+          <span className="adm__top-title">{title}</span>
+        </div>
 
         <div className="adm__profile" ref={profileRef}>
           <button

@@ -1449,3 +1449,374 @@
 @media (min-width: 901px) {
   .adm__top { display: none; }
 }
+
+/* ---------- Admin header refinement ---------- */
+.adm {
+  --adm-blue: #0891B2;
+}
+
+.adm__sidebar {
+  grid-row: 1 / span 2;
+}
+
+.adm__top {
+  display: flex;
+  grid-column: 2;
+  height: 72px;
+  padding: 0 28px;
+  background: #fff;
+  border-bottom: 1px solid var(--adm-border);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.adm__top-heading {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+
+.adm__top-eyebrow {
+  color: var(--adm-text);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.adm__top-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--adm-navy);
+}
+
+.adm__profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--adm-navy);
+  cursor: pointer;
+}
+
+.adm__profile-trigger:hover,
+.adm__profile-trigger[aria-expanded="true"] {
+  background: #F6FAFC;
+  border-color: var(--adm-border);
+}
+
+.adm__profile-avatar {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #E0F2F5;
+  color: #087F98;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.adm__profile-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.adm__profile {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.adm__profile-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 240px;
+  padding: 7px;
+  background: #fff;
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
+  box-shadow: 0 14px 35px rgba(15, 23, 42, .12);
+  z-index: 50;
+}
+
+.adm__profile-menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-bottom: 1px solid var(--adm-border);
+  margin-bottom: 5px;
+  min-width: 0;
+}
+
+.adm__profile-menu-head strong {
+  font-size: 13px;
+  color: var(--adm-navy);
+}
+
+.adm__profile-menu-head span {
+  font-size: 11px;
+  color: var(--adm-text);
+  overflow-wrap: anywhere;
+}
+
+.adm__profile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--adm-navy);
+  font-size: 12.5px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.adm__profile-menu-item:hover {
+  background: #F3F7F9;
+}
+
+.adm__profile-menu-item--danger {
+  color: var(--adm-neg);
+}
+
+.adm__burger {
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .adm__sidebar {
+    grid-row: auto;
+  }
+
+  .adm__top {
+    grid-column: 1;
+    height: 64px;
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .adm__top-eyebrow {
+    font-size: 8px;
+  }
+
+  .adm__top-title {
+    font-size: 15px;
+  }
+
+  .adm__profile-name {
+    display: none;
+  }
+
+  .adm__profile-trigger {
+    gap: 5px;
+    padding: 4px;
+  }
+}
+
+@media (min-width: 901px) {
+  .adm__top {
+    display: flex;
+  }
+}
+
+/* Dashboard refinement */
+.adm {
+  --adm-blue: #0891B2;
+  --adm-purple: #0E7490;
+}
+
+.adm .adm-page {
+  max-width: 1440px;
+  gap: 18px;
+}
+
+.adm .adm-hero {
+  align-items: center;
+  padding: 8px 0 20px;
+  border-bottom-color: #DDE7EC;
+}
+
+.adm .adm-hero__title {
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 750;
+  letter-spacing: -0.8px;
+}
+
+.adm .adm-hero__sub {
+  margin-top: 6px;
+  color: #718096;
+}
+
+.adm .adm-hero__date {
+  padding: 8px 12px;
+  border: 1px solid #DDE7EC;
+  border-radius: 9px;
+  background: #fff;
+  color: #526575;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.adm .adm-kpis {
+  gap: 14px;
+}
+
+.adm .adm-kpi {
+  position: relative;
+  min-height: 148px;
+  padding: 17px 18px;
+  border: 1px solid #E1E9ED;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(20, 48, 60, .025);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.adm .adm-kpi:hover {
+  border-color: #B8DCE4;
+  box-shadow: 0 8px 22px rgba(20, 48, 60, .06);
+  transform: translateY(-2px);
+}
+
+.adm .adm-kpi__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.adm .adm-kpi__icon--blue,
+.adm .adm-kpi__icon--purple {
+  background: #E8F6F8;
+  color: #087F98;
+}
+
+.adm .adm-kpi__icon--green {
+  background: #EAF7F0;
+}
+
+.adm .adm-kpi__icon--amber {
+  background: #FFF6E5;
+}
+
+.adm .adm-kpi__value {
+  font-size: clamp(21px, 2vw, 25px);
+  letter-spacing: -.7px;
+}
+
+.adm .adm-card {
+  border: 1px solid #E1E9ED;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(20, 48, 60, .025);
+}
+
+.adm .adm-card__head {
+  padding-bottom: 13px;
+}
+
+.adm .adm-card__title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.15px;
+}
+
+.adm .adm-range__btn {
+  border-radius: 7px;
+}
+
+.adm .adm-range__btn.is-active {
+  background: #E8F6F8;
+  color: #087F98;
+}
+
+.adm .adm-stat {
+  padding: 11px 0;
+}
+
+.adm .adm-stat strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.adm .adm-quick__card {
+  border: 1px solid #E7EEF1;
+  border-radius: 9px;
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.adm .adm-quick__card:hover {
+  background: #F5FBFC;
+  border-color: #B8DCE4;
+}
+
+.adm .adm-quick__icon {
+  background: #E8F6F8;
+  color: #087F98;
+}
+
+.adm .adm-feed__row {
+  padding: 12px 0;
+}
+
+.adm .adm-feed__body strong {
+  text-transform: capitalize;
+}
+
+.adm .adm-feed__amt {
+  font-variant-numeric: tabular-nums;
+}
+
+.adm .adm-legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.adm__brand-badge,
+.adm__avatar,
+.adm-drawer__avatar,
+.ud-profile__avatar {
+  background: #087F98;
+}
+
+.adm__nav-item.is-active,
+.adm-drawer__item.is-active {
+  background: #E8F6F8;
+  color: #087F98;
+}
+
+.adm__nav-item.is-active svg,
+.adm-drawer__item.is-active svg {
+  color: #087F98;
+}
+
+.adm__nav-item:focus-visible,
+.adm button:focus-visible,
+.adm a:focus-visible {
+  outline: 2px solid #0891B2;
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .adm .adm-kpi {
+    min-height: 132px;
+    padding: 13px;
+  }
+
+  .adm .adm-hero__date {
+    align-self: flex-start;
+  }
+}
