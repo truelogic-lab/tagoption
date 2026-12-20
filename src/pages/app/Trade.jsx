@@ -494,6 +494,8 @@ export default function Trade() {
           onStakeChange={setStake}
           targetProfit={target}
           stopLoss={stop}
+          multiplier={multiplier}
+          onMultiplierChange={setMultiplier}
           balance={store.balance}
           running={auto.running}
           progress={auto.progress}

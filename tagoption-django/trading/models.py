@@ -49,6 +49,7 @@ class AutoRun(models.Model):
     done = models.IntegerField(default=0)
     wins = models.IntegerField(default=0)
     losses = models.IntegerField(default=0)
+    consecutive_losses = models.IntegerField(default=0)
     stake_cents = models.BigIntegerField()
     multiplier = models.DecimalField(max_digits=4, decimal_places=2, default=1)
     target_cents = models.BigIntegerField(default=0)

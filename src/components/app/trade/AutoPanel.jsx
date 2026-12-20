@@ -29,12 +29,13 @@ export default function AutoPanel({
   count, onCountChange,
   stake, onStakeChange,
   targetProfit, stopLoss,
+  multiplier, onMultiplierChange,
   balance,
   running, progress, pnl, error,
   onStart, onStop,
 }) {
-  const needed = stake * count;
-  const insufficient = balance < needed;
+  const needed = Number(stake || 0) * Number(count || 0);
+  const insufficient = Number(balance || 0) < Number(stake || 0);
   const pct = progress?.total ? (progress.done / progress.total) * 100 : 0;
 
   return (
@@ -48,16 +49,28 @@ export default function AutoPanel({
         <label className="auto__label">Stake per trade</label>
         <Stepper value={stake} onChange={onStakeChange} min={1} prefix="$" disabled={running} />
       </div>
+      <div className="auto__row">
+        <label className="auto__label">Loss multiplier</label>
+        <Stepper
+          value={multiplier}
+          onChange={onMultiplierChange}
+          min={1}
+          max={5}
+          step={0.5}
+          prefix="×"
+          disabled={running}
+        />
+      </div>
 
       <div className="auto__summary">
         <div className="auto__summary-row">
-          <span>Total needed</span>
+          <span>Base total (before progression)</span>
           <strong>${needed.toFixed(2)}</strong>
         </div>
         <div className="auto__summary-row">
           <span>Balance</span>
           <strong className={insufficient ? "auto__warn" : ""}>
-            ${balance.toFixed(2)}
+            ${Number(balance || 0).toFixed(2)}
           </strong>
         </div>
         <div className="auto__summary-row">
