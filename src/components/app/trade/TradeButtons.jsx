@@ -1,5 +1,4 @@
 import React from "react";
-import { LuRefreshCw } from "react-icons/lu";
 
 function fmtCountdown(seconds) {
   if (seconds == null || seconds <= 0) return "0:00";
@@ -65,12 +64,12 @@ export default function TradeButtons({
               >
                 {isStarting && (
                   <span className="actions__name">
-                    <LuRefreshCw className="actions__spin" /> Starting…
+                    Starting…
                   </span>
                 )}
                 {isStopping && (
                   <span className="actions__name">
-                    <LuRefreshCw className="actions__spin" /> Stopping…
+                    Stopping…
                   </span>
                 )}
                 {isRunning && (

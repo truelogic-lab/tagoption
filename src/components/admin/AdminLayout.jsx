@@ -73,7 +73,7 @@ export default function AdminLayout() {
         )
         .forEach((k) => localStorage.removeItem(k));
     } catch {}
-    navigate("/auth");
+    navigate("/", { replace: true });
   };
 
   // Close the profile dropdown when tapping outside it.
