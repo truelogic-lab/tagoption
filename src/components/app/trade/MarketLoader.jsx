@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { LuSparkles } from "react-icons/lu";
 
 const STEPS = [
   "Connecting to TagOption…",
@@ -23,7 +22,6 @@ export default function MarketLoader() {
       <div className="market-loader__ring">
         <div className="market-loader__ring-spin" />
         <div className="market-loader__ring-glow" />
-        <LuSparkles className="market-loader__icon" />
       </div>
       <p className="market-loader__text">{STEPS[step]}</p>
       <div className="market-loader__dots">
