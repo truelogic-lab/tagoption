@@ -3,7 +3,7 @@
   "name": "TagOption",
   "short_name": "TagOption",
   "description": "TagOption trading platform",
-  "start_url": "/",
+  "start_url": "/auth",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
