@@ -52,20 +52,28 @@ export default function AppLayout() {
   const store = useAppStore();
   const { balance, positions } = store;
 
-  // Detect newly settled trades from both manual and automatic trading.
+  // Detect newly settled trades from manual and automatic settlement refreshes.
   useEffect(() => {
     const newlySettled = (store.closed || [])
+      .map((trade) => {
+        const closedAt = trade?.closedAt || trade?.closed_at || null;
+        return trade ? { ...trade, closedAt } : null;
+      })
       .filter((trade) => {
         if (!trade?.id || !trade.closedAt || hasSeen(trade.id)) return false;
         const closedAt = new Date(trade.closedAt).getTime();
         return Number.isFinite(closedAt) && closedAt >= appStartedAt.current;
       })
-      .sort((a, b) => new Date(a.closedAt) - new Date(b.closedAt));
+      .sort((a, b) => new Date(a.closedAt).getTime() - new Date(b.closedAt).getTime());
 
     if (!newlySettled.length) return;
 
     newlySettled.forEach((trade) => markSeen(trade.id));
-    setResultQueue((queue) => [...queue, ...newlySettled]);
+    setResultQueue((queue) => {
+      const queuedIds = new Set(queue.map((trade) => String(trade.id)));
+      const additions = newlySettled.filter((trade) => !queuedIds.has(String(trade.id)));
+      return additions.length ? [...queue, ...additions] : queue;
+    });
   }, [store.closed]);
   const { isDark, toggle: toggleTheme } = useTheme();
   const notif = useNotifications();

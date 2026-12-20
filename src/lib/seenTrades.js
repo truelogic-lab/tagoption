@@ -33,13 +33,15 @@ function write(key, set) {
 }
 
 export function hasSeen(tradeId) {
-  return read(`${KEY_PREFIX}${sessionEmail()}`).has(tradeId);
+  if (tradeId == null) return false;
+  return read(`${KEY_PREFIX}${sessionEmail()}`).has(String(tradeId));
 }
 
 export function markSeen(tradeId) {
+  if (tradeId == null) return;
   const key = `${KEY_PREFIX}${sessionEmail()}`;
   const set = read(key);
-  set.add(tradeId);
+  set.add(String(tradeId));
   write(key, set);
 }
 
