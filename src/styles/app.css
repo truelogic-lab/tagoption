@@ -1994,9 +1994,9 @@
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgba(37,99,235,.15) 90deg,
-    #2563eb 200deg,
-    #a855f7 300deg,
+    rgba(220,38,38,.15) 90deg,
+    #dc2626 200deg,
+    #ef4444 300deg,
     transparent 360deg
   );
   -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%);
@@ -2009,8 +2009,8 @@
   inset: -10px;
   border-radius: 50%;
   background: radial-gradient(circle,
-    rgba(37,99,235,.25) 0%,
-    rgba(168,85,247,.18) 35%,
+    rgba(220,38,38,.25) 0%,
+    rgba(239,68,68,.18) 35%,
     transparent 70%);
   filter: blur(14px);
   animation: marketPulse 2s ease-in-out infinite;
