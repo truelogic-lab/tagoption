@@ -91,7 +91,7 @@ export default function Markets() {
           )}
 
           {markets.length > 0 && (
-            <Reveal className="table">
+            <Reveal className="table table--markets">
               <div className="table__row table__head">
                 <span>Market</span>
                 <span>Price</span>

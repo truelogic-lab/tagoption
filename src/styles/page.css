@@ -351,3 +351,90 @@
   .page__crumbs-list { gap: 6px; }
   .page__crumbs-list li[aria-current="page"] { max-width: 55vw; }
 }
+
+
+/* Markets page — clean, understated live market list */
+.table--markets {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.table--markets .table__row {
+  padding: 17px 12px;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  transition: background-color .15s ease;
+}
+
+.table--markets .table__row:not(.table__head):hover {
+  background: var(--hover-bg);
+}
+
+.table--markets .table__head {
+  background: transparent;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.table--markets .table__name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.table--markets .table__name::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #dc2626;
+}
+
+.table--markets .table__value,
+.table--markets .table__delta {
+  font-variant-numeric: tabular-nums;
+}
+
+.table--markets .table__sym {
+  display: inline-block;
+  margin-left: 0;
+  font-size: 11px;
+  letter-spacing: .3px;
+}
+
+@media (max-width: 520px) {
+  .table--markets .table__row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .7fr);
+    gap: 5px;
+    padding: 14px 4px;
+    font-size: 10.5px;
+  }
+
+  .table--markets .table__row > *:nth-child(3),
+  .table--markets .table__row > *:nth-child(4) {
+    display: block;
+  }
+
+  .table--markets .table__head {
+    font-size: 9px;
+    letter-spacing: .4px;
+  }
+
+  .table--markets .table__name {
+    gap: 6px;
+    font-size: 10.5px;
+  }
+
+  .table--markets .table__name::before {
+    width: 7px;
+    height: 7px;
+    flex-basis: 7px;
+  }
+
+  .table--markets .table__sym {
+    font-size: 9px;
+  }
+}
