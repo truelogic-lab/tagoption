@@ -61,10 +61,10 @@ export function useAutoTrade({ onTick, onFinish }) {
     }
   }, [stopPolling]);
 
-  const start = useCallback(async ({ count, stake, targetProfit, stopLoss, market }) => {
+  const start = useCallback(async ({ count, stake, targetProfit, stopLoss, multiplier = 1, market }) => {
     setError(null);
     try {
-      const res = await tradeApi.autoStart({ count, stake, targetProfit, stopLoss, market });
+      const res = await tradeApi.autoStart({ count, stake, targetProfit, stopLoss, multiplier, market });
       if (res?.status !== "running") throw new Error(res?.error || "Auto trade failed to start");
 
       setRunId(res.runId);

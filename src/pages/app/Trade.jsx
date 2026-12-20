@@ -371,6 +371,7 @@ export default function Trade() {
       stake,
       targetProfit: target,
       stopLoss: stop,
+      multiplier,
       market: activeMarket.name,
     });
 

@@ -142,7 +142,8 @@ def _run_loop(run_pk):
                 break
 
             user = run.user
-            stake_cents = run.stake_cents
+            base_stake_cents = run.stake_cents
+            stake_cents = int(round(base_stake_cents * (float(run.multiplier) ** run.losses)))
             win_rate, _ = effective_win_rate(user)
             profit_cents = int(round(stake_cents * float(effective_payout_mult())))
             contract = "Even" if run.done % 2 == 0 else "Odd"
@@ -228,7 +229,7 @@ def _run_loop(run_pk):
             pass
 
 
-def start_auto(user, count, stake, target_profit, stop_loss, market):
+def start_auto(user, count, stake, target_profit, stop_loss, multiplier, market):
     stake_cents = int(round(stake * 100))
     target_cents = int(round(target_profit * 100))
     stop_cents = int(round(stop_loss * 100))
@@ -257,6 +258,7 @@ def start_auto(user, count, stake, target_profit, stop_loss, market):
             "wins": 0,
             "losses": 0,
             "stake_cents": stake_cents,
+            "multiplier": multiplier,
             "target_cents": target_cents,
             "stop_cents": stop_cents,
             "market": market,

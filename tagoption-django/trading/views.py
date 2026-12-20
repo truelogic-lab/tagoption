@@ -251,6 +251,8 @@ def auto_start(request):
     market = request.data.get("market")
     target = request.data.get("targetProfit") or 0
     stop_loss = request.data.get("stopLoss") or 0
+    multiplier = request.data.get("multiplier", 1)
+    multiplier = request.data.get("multiplier", 1)
 
     if not count or not stake or not market:
         return Response({"error": "Invalid input"}, status=400)
@@ -268,14 +270,20 @@ def auto_start(request):
         stake = float(stake)
         target = float(target)
         stop_loss = float(stop_loss)
+        multiplier = float(multiplier)
+        multiplier = float(multiplier)
     except (TypeError, ValueError):
         return Response({"error": "Invalid input"}, status=400)
 
-    if count < 1 or count > 500 or stake <= 0:
+    if (
+        count < 1 or count > 500 or stake <= 0
+        or target < 0 or stop_loss < 0
+        or multiplier < 1 or multiplier > 5
+    ):
         return Response({"error": "Invalid input"}, status=400)
 
     try:
-        run = start_auto(request.user, count, stake, target, stop_loss, market)
+        run = start_auto(request.user, count, stake, target, stop_loss, multiplier, market)
     except RuntimeError as exc:
         return Response({"error": str(exc)}, status=400)
 
