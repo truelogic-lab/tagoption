@@ -28,7 +28,7 @@ export default function Markets() {
 
   useEffect(() => {
     if (!isLive()) {
-      setError("Live market feed is not configured.");
+      setError("Live market data is not currently configured.");
       setLoading(false);
       return;
     }
@@ -45,7 +45,7 @@ export default function Markets() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err.message || "Unable to load market prices.");
+          setError(err.message || "Unable to retrieve market data. Please try again.");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -64,15 +64,15 @@ export default function Markets() {
   return (
     <PageShell
       eyebrow="Markets"
-      title="Synthetic markets"
-      lead="Explore the available synthetic instruments and follow their latest prices."
+      title="Available Markets"
+      lead="View available trading instruments and monitor their latest market prices."
     >
       <section className="page__section">
         <div className="container">
           <div className="page__section-head">
-            <h2 className="page__section-title">Market prices</h2>
+            <h2 className="page__section-title">Live Market Overview</h2>
             <p className="page__section-sub">
-              Server-generated synthetic market feed. Prices refresh automatically.
+              Market data is updated automatically to reflect the latest available prices.
             </p>
           </div>
 
@@ -83,20 +83,20 @@ export default function Markets() {
           )}
 
           {loading && (
-            <p className="page__section-sub">Loading markets...</p>
+            <p className="page__section-sub">Retrieving market data...</p>
           )}
 
           {!loading && !error && markets.length === 0 && (
-            <p className="page__section-sub">No markets are currently available.</p>
+            <p className="page__section-sub">No market data is currently available.</p>
           )}
 
           {markets.length > 0 && (
             <Reveal className="table table--markets">
               <div className="table__row table__head">
-                <span>Market</span>
+                <span>Instrument</span>
                 <span>Price</span>
-                <span>Change</span>
-                <span>Symbol</span>
+                <span>Price Change</span>
+                <span>Market Code</span>
               </div>
 
               {markets.map((market) => {
