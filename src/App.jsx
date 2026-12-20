@@ -1,4 +1,5 @@
 import React from "react";
+import PwaInstallPrompt from "./components/pwa/PwaInstallPrompt";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
 /* Public pages */
@@ -45,6 +46,7 @@ export default function App() {
   return (
     <Router>
       <ScrollToTop />
+      <PwaInstallPrompt />
       <Routes>
         {/* ---------- Public ---------- */}
         <Route path="/" element={<Home />} />

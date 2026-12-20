@@ -8,3 +8,119 @@
 @import './styles/app.css';
 @import './styles/app-pages.css';
 @import './styles/admin.css';
+
+/* PWA installation popup */
+.pwa-install-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(10, 10, 15, .58);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.pwa-install-popup {
+  position: relative;
+  width: min(100%, 390px);
+  padding: 32px 26px 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .2);
+  animation: pwaInstallEnter .22s ease-out;
+}
+
+@keyframes pwaInstallEnter {
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pwa-install-close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: var(--text-2);
+  background: var(--bg-2);
+}
+
+.pwa-install-icon {
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 17px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(225, 29, 72, .2);
+  border-radius: 17px;
+  color: var(--red);
+  background: rgba(225, 29, 72, .07);
+}
+
+.pwa-install-label {
+  color: var(--red);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.pwa-install-popup h2 {
+  margin: 8px 0;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.6px;
+}
+
+.pwa-install-popup p {
+  margin: 0 auto 22px;
+  max-width: 300px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.pwa-install-button {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pwa-install-button:hover { background: var(--red-2); }
+
+.pwa-install-later {
+  margin-top: 14px;
+  padding: 8px 16px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pwa-install-message {
+  margin: -8px 0 16px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-install-popup { animation: none; }
+}
