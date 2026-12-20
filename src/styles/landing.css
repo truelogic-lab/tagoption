@@ -1762,3 +1762,84 @@
 .brand-mark--header .brand-mark__img { width: 32px; height: 32px; }
 .brand-mark--footer .brand-mark__img { width: 34px; height: 34px; }
 .brand-mark--auth   .brand-mark__img { width: 34px; height: 34px; }
+
+/* Landing markets — clean, understated directory layout */
+.explore {
+  background: var(--bg);
+}
+
+.explore__head {
+  max-width: 680px;
+  margin-bottom: 38px;
+}
+
+.explore__grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 22px;
+}
+
+.explore__item {
+  align-items: flex-start;
+  gap: 15px;
+  padding: 22px 12px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  transition: background-color .18s ease;
+}
+
+.explore__item:hover {
+  background: var(--bg-2);
+}
+
+.explore__item-icon {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #dc2626;
+  color: #fff;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.explore__item-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.explore__note {
+  margin-top: 12px;
+}
+
+@media (max-width: 1024px) {
+  .explore__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .explore__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+  }
+
+  .explore__item {
+    padding: 18px 8px;
+    gap: 11px;
+  }
+
+  .explore__item-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+  }
+
+  .explore__item-title {
+    font-size: 12.5px;
+  }
+}
