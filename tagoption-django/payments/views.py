@@ -358,7 +358,10 @@ def daraja_callback(request):
         )
     except Deposit.DoesNotExist:
         log.warning("Daraja callback for unknown checkout reference")
-        return Response({"ResultCode": 0, "ResultDesc": "Unknown checkout"}, status=200)
+        return Response(
+            {"ResultCode": 1, "ResultDesc": "Checkout not found; retry callback"},
+            status=503,
+        )
 
     if deposit.status != Deposit.STATUS_PENDING:
         return Response({"ResultCode": 0, "ResultDesc": "Already processed"}, status=200)

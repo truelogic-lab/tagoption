@@ -4,7 +4,6 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import requests
-from django.conf import settings
 
 from .models import PaymentProviderConfig
 from .provider_secrets import decrypt_secret, ProviderSecretError
