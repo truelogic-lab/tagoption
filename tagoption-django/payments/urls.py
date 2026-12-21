@@ -2,7 +2,8 @@ from django.urls import path
 
 from . import views, admin_views
 
-urlpatterns = [\n    path("admin/payment-settings", admin_views.payment_settings),
+urlpatterns = [
+    path("admin/payment-settings", admin_views.payment_settings),
     path("payments/deposit", views.start_deposit),
     path("payments/status/<str:order_tracking_id>", views.status),
     path("payments/ipn", views.ipn),
