@@ -259,7 +259,7 @@ def status(request, order_tracking_id):
 
     # Daraja is confirmed by its server callback after STK Query verification.
     # Never send a Daraja checkout ID to Pesapal.
-    if deposit.provider == "daraja":
+    if deposit.provider != "pesapal":
         return Response(_deposit_payload(deposit))
 
     try:
@@ -299,9 +299,15 @@ def ipn(request):
 
     deposit = None
     if merchant_reference:
-        deposit = Deposit.objects.filter(reference=merchant_reference).first()
+        deposit = Deposit.objects.filter(
+            reference=merchant_reference,
+            provider="pesapal",
+        ).first()
     if not deposit:
-        deposit = Deposit.objects.filter(order_tracking_id=order_tracking_id).first()
+        deposit = Deposit.objects.filter(
+            order_tracking_id=order_tracking_id,
+            provider="pesapal",
+        ).first()
 
     if not deposit:
         log.warning("ipn for unknown deposit: %s / %s", order_tracking_id, merchant_reference)
