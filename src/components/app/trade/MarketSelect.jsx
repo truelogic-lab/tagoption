@@ -28,17 +28,7 @@ export default function MarketSelect({ markets, current, onChange }) {
         onClick={() => setOpen((v) => !v)}
         type="button"
       >
-        <div className="chart__market-info">
-          <span className="chart__market-label">{current.name}</span>
-          <span className="chart__market-price">
-            {current.price != null
-              ? `${current.price.toLocaleString(undefined, { minimumFractionDigits: 2 })} `
-              : ""}
-            <em className={current.change >= 0 ? "" : "is-neg"}>
-              {current.change >= 0 ? "+" : ""}{(current.change ?? 0).toFixed(2)}%
-            </em>
-          </span>
-        </div>
+        <span className="market-select__current-name">{current.name}</span>
         <LuChevronDown className={`chart__market-caret ${open ? "is-rotated" : ""}`} />
       </button>
 
