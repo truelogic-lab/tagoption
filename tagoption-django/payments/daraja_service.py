@@ -183,7 +183,7 @@ def stk_push(*, amount, phone, reference, description):
         "PartyB": row.daraja_shortcode,
         "PhoneNumber": phone,
         "CallBackURL": callback_url,
-        "AccountReference": str(reference)[:12],
+        "AccountReference": phone,
         "TransactionDesc": str(description)[:13],
     }
 
