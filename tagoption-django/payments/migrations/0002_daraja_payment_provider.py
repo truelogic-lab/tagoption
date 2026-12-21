@@ -4,22 +4,10 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("payments", "0001_initial"),
+        ("payments", "0002_deposit_kes_charged_cents_deposit_rate_at_deposit_and_more"),
     ]
 
     operations = [
-        migrations.AddField(
-            model_name="deposit",
-            name="kes_charged_cents",
-            field=models.BigIntegerField(default=0),
-        ),
-        migrations.AddField(
-            model_name="deposit",
-            name="rate_at_deposit",
-            field=models.DecimalField(
-                blank=True, decimal_places=4, max_digits=10, null=True
-            ),
-        ),
         migrations.AddField(
             model_name="deposit",
             name="provider",
@@ -36,11 +24,6 @@ class Migration(migrations.Migration):
             model_name="deposit",
             name="merchant_request_id",
             field=models.CharField(blank=True, default="", max_length=100),
-        ),
-        migrations.AlterField(
-            model_name="deposit",
-            name="currency",
-            field=models.CharField(default="USD", max_length=8),
         ),
         migrations.CreateModel(
             name="PaymentProviderConfig",
@@ -66,15 +49,9 @@ class Migration(migrations.Migration):
                 ("daraja_shortcode", models.CharField(
                     blank=True, default="", max_length=7
                 )),
-                ("consumer_key_encrypted", models.TextField(
-                    blank=True, default=""
-                )),
-                ("consumer_secret_encrypted", models.TextField(
-                    blank=True, default=""
-                )),
-                ("passkey_encrypted", models.TextField(
-                    blank=True, default=""
-                )),
+                ("consumer_key_encrypted", models.TextField(blank=True, default="")),
+                ("consumer_secret_encrypted", models.TextField(blank=True, default="")),
+                ("passkey_encrypted", models.TextField(blank=True, default="")),
                 ("updated_at", models.DateTimeField(auto_now=True)),
             ],
         ),
