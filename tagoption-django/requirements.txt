@@ -9,4 +9,4 @@ whitenoise==6.8.2
 psycopg2-binary==2.9.10
 gunicorn==23.0.0
 bcrypt==4.2.0
-requests==2.32.3
+requests==2.32.3\ncryptography>=44.0.0\n

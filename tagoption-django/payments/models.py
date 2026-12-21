@@ -77,3 +77,24 @@ class Deposit(models.Model):
             models.Index(fields=["status", "-at"]),
             models.Index(fields=["order_tracking_id"]),
         ]
+
+
+class PaymentProviderConfig(models.Model):
+    PROVIDERS = (("pesapal", "Pesapal"), ("daraja", "Daraja"))
+    ENVIRONMENTS = (("sandbox", "Sandbox"), ("production", "Production"))
+    TRANSACTION_TYPES = (
+        ("CustomerPayBillOnline", "Paybill"),
+        ("CustomerBuyGoodsOnline", "Till"),
+    )
+
+    id = models.IntegerField(primary_key=True, default=1, editable=False)
+    active_provider = models.CharField(max_length=16, choices=PROVIDERS, default="pesapal")
+    daraja_environment = models.CharField(max_length=16, choices=ENVIRONMENTS, default="sandbox")
+    daraja_transaction_type = models.CharField(
+        max_length=40, choices=TRANSACTION_TYPES, default="CustomerPayBillOnline"
+    )
+    daraja_shortcode = models.CharField(max_length=7, blank=True, default="")
+    consumer_key_encrypted = models.TextField(blank=True, default="")
+    consumer_secret_encrypted = models.TextField(blank=True, default="")
+    passkey_encrypted = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
