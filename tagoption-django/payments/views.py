@@ -84,6 +84,13 @@ def start_deposit(request):
     phone = str(request.data.get("phone") or "").strip()
     email = str(request.data.get("email") or request.user.email or "").strip()
 
+    log.info(
+        "Deposit request received: user_id=%s method=%s amount=%s",
+        request.user.pk,
+        method_raw,
+        usd_amount_raw,
+    )
+
     if method_raw in ("m-pesa", "mpesa"):
         method = "M-Pesa"
     elif method_raw in ("card", "visa", "mastercard"):
@@ -93,6 +100,13 @@ def start_deposit(request):
 
     config = PaymentProviderConfig.objects.filter(id=1).first()
     provider = config.active_provider if config else "pesapal"
+
+    log.info(
+        "Deposit provider selected: provider=%s method=%s user_id=%s",
+        provider,
+        method,
+        request.user.pk,
+    )
 
     if provider == "daraja" and method != "M-Pesa":
         return Response({"error": "Card deposits are unavailable while Daraja is active"}, status=400)
