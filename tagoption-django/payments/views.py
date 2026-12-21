@@ -363,6 +363,19 @@ def daraja_callback(request):
     if deposit.status != Deposit.STATUS_PENDING:
         return Response({"ResultCode": 0, "ResultDesc": "Already processed"}, status=200)
 
+    callback_merchant_id = str(
+        callback_data.get("MerchantRequestID") or ""
+    ).strip()
+    if (
+        not callback_merchant_id
+        or callback_merchant_id != str(deposit.merchant_request_id or "").strip()
+    ):
+        log.warning("Daraja merchant request mismatch for %s", deposit.reference)
+        return Response(
+            {"ResultCode": 1, "ResultDesc": "Request reference mismatch"},
+            status=400,
+        )
+
     try:
         verified = daraja_service.query_stk(checkout_id)
     except daraja_service.DarajaError as exc:
