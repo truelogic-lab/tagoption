@@ -86,6 +86,12 @@ export default function Withdraw() {
   const tooSmall = amountNum < MIN_WITHDRAW;
   const tooMuch = amountNum > balance;
   const phoneValid = /^\+?[0-9\s-]{9,}$/.test(phone.trim());
+  const canWithdraw =
+    step !== "submitting" &&
+    amount !== "" &&
+    !tooSmall &&
+    !tooMuch &&
+    phoneValid;
 
   const submit = async (e) => {
     e.preventDefault();
