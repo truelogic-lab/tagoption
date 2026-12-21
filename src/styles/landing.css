@@ -1975,3 +1975,59 @@
     filter: none;
   }
 }
+
+/* Liquid fill — Getting Started and Explore Markets */
+.gs-step,
+.explore__item {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: border-color .25s ease, background-color .25s ease;
+}
+
+.gs-step::before,
+.explore__item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  transform: scaleY(0);
+  transition: transform .55s cubic-bezier(.22,.75,.25,1);
+  pointer-events: none;
+}
+
+.gs-step:nth-child(odd)::before,
+.explore__item:nth-child(odd)::before {
+  transform-origin: bottom;
+}
+
+.gs-step:nth-child(even)::before,
+.explore__item:nth-child(even)::before {
+  transform-origin: top;
+}
+
+.gs-step:hover::before,
+.gs-step:focus-within::before,
+.explore__item:hover::before,
+.explore__item:focus-within::before {
+  transform: scaleY(1);
+}
+
+.gs-step:hover,
+.explore__item:hover {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--border));
+}
+
+.gs-step > *,
+.explore__item > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-step::before,
+  .explore__item::before {
+    transition: none;
+  }
+}
