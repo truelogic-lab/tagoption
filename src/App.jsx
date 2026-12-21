@@ -39,6 +39,7 @@ import Transactions from "./pages/admin/Transactions";
 import Withdrawals from "./pages/admin/Withdrawals";
 import AdminMarkets from "./pages/admin/Markets";
 import Config from "./pages/admin/Config";
+import PaymentSettings from "./pages/admin/PaymentSettings";
 import AdminSettings from "./pages/admin/Settings";
 import Audit from "./pages/admin/Audit";
 
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="withdrawals" element={<Withdrawals />} />
           <Route path="markets" element={<AdminMarkets />} />
           <Route path="config" element={<Config />} />
+          <Route path="payments" element={<PaymentSettings />} />
           <Route path="settings" element={<AdminSettings />} />
           <Route path="audit" element={<Audit />} />
         </Route>

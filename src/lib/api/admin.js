@@ -47,6 +47,10 @@ export const adminApi = {
   config: () => http.get("/admin/config"),
   setConfig: (payload) => http.post("/admin/config", payload),
 
+  /* ---------- Payment providers ---------- */
+  paymentSettings: () => http.get("/admin/payment-settings"),
+  setPaymentSettings: (payload) => http.post("/admin/payment-settings", payload),
+
   /* ---------- Site branding ---------- */
   siteConfig: () => http.get("/admin/site-config"),
   setSiteConfig: (payload) => http.post("/admin/site-config", payload),

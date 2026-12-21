@@ -24,6 +24,7 @@ const NAV = [
   { to: "/admin/withdrawals",  label: "Withdrawals",  Icon: LuBanknote },
   { to: "/admin/transactions", label: "Transactions", Icon: LuDollarSign },
   { to: "/admin/config",       label: "Config",       Icon: LuSettings2 },
+  { to: "/admin/payments",     label: "Payments",     Icon: LuBanknote },
   { to: "/admin/settings",     label: "Settings",     Icon: LuSlidersHorizontal },
   { to: "/admin/audit",        label: "Audit log",    Icon: LuListChecks },
 ];
