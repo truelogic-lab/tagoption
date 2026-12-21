@@ -57,12 +57,23 @@ export default function Hero() {
 
       <div className="hero__bg hero__bg--cinematic" aria-hidden="true">
         <div className="hero__visual">
-          <img
-            src={heroImg}
-            alt=""
-            className="hero__bg-image"
-            draggable="false"
-          />
+          <div className="hero__slat-reveal" aria-hidden="true">
+            <img src={heroImg} alt="" className="hero__slat-base" draggable="false" />
+            {Array.from({ length: 12 }, (_, i) => (
+              <img
+                key={i}
+                src={heroImg}
+                alt=""
+                className="hero__slat"
+                style={{
+                  "--slat-top": `${(i / 12) * 100}%`,
+                  "--slat-bottom": `${((11 - i) / 12) * 100}%`,
+                  "--slat-delay": `${i * 75}ms`,
+                }}
+                draggable="false"
+              />
+            ))}
+          </div>
         </div>
 
         <span className="hero__bg-fade" />
