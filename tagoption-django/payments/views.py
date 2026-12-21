@@ -66,6 +66,15 @@ def _credit_deposit(deposit):
     return True
 
 
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def provider_info(request):
+    config = PaymentProviderConfig.objects.filter(id=1).first()
+    return Response({
+        "provider": config.active_provider if config else "pesapal",
+    })
+
+
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def start_deposit(request):
@@ -246,6 +255,11 @@ def status(request, order_tracking_id):
         return Response({"error": "Unknown deposit"}, status=404)
 
     if deposit.status in (Deposit.STATUS_COMPLETED, Deposit.STATUS_FAILED, Deposit.STATUS_REVERSED):
+        return Response(_deposit_payload(deposit))
+
+    # Daraja is confirmed by its server callback after STK Query verification.
+    # Never send a Daraja checkout ID to Pesapal.
+    if deposit.provider == "daraja":
         return Response(_deposit_payload(deposit))
 
     try:

@@ -72,6 +72,9 @@ export default function Deposit() {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [activeProvider, setActiveProvider] = useState("pesapal");
+  const [pendingTracking, setPendingTracking] = useState("");
+  const [paymentMessage, setPaymentMessage] = useState("");
 
   // A redirect to Pesapal followed by a browser back does not remount this
   // component — bfcache restores it with whatever state was last rendered,
@@ -88,13 +91,62 @@ export default function Deposit() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    paymentsApi.provider()
+      .then((data) => {
+        if (alive) {
+          const selected = data?.provider === "daraja" ? "daraja" : "pesapal";
+          setActiveProvider(selected);
+          if (selected === "daraja") setMethodId("mpesa");
+        }
+      })
+      .catch(() => {
+        if (alive) setError("Could not load payment options. Refresh and try again.");
+      });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!pendingTracking) return;
+    let alive = true;
+    let timer;
+
+    const check = async () => {
+      try {
+        const result = await paymentsApi.status(pendingTracking);
+        if (!alive) return;
+
+        if (result?.status === "completed") {
+          setPaymentMessage("Payment confirmed. Your wallet has been credited.");
+          setPendingTracking("");
+          setLoading(false);
+        } else if (result?.status === "failed" || result?.status === "reversed") {
+          setError("The M-Pesa payment was not completed. You can try again.");
+          setPendingTracking("");
+          setLoading(false);
+        } else {
+          timer = setTimeout(check, 4000);
+        }
+      } catch {
+        if (alive) timer = setTimeout(check, 6000);
+      }
+    };
+
+    check();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [pendingTracking]);
+
   const method = METHODS.find((m) => m.id === methodId);
   const amountNum = Number(amount) || 0;
   const kesAmount = useMemo(() => toKes(amountNum), [amountNum, toKes]);
   const showKes = amountNum >= MIN_USD;
 
   const phoneValid = method.id !== "mpesa" || /^\+?[0-9\s-]{9,}$/.test(phone.trim());
-  const canSubmit = !loading && showKes && phoneValid && method.enabled;
+  const canSubmit = !loading && showKes && phoneValid && method.enabled && !(activeProvider === "daraja" && method.id === "card");
 
   const submit = async (e) => {
     e.preventDefault();
@@ -120,9 +172,17 @@ export default function Deposit() {
         phone: method.id === "mpesa" ? phone.trim() : undefined,
         currency: "KES",
       });
+      clearTimeout(safety);
+
+      if (res?.provider === "daraja") {
+        if (!res?.orderTrackingId) throw new Error("M-Pesa checkout reference was not returned");
+        setPendingTracking(res.orderTrackingId);
+        setPaymentMessage("STK Push sent. Check your phone and enter your M-Pesa PIN to complete payment.");
+        return;
+      }
+
       const url = res?.redirectUrl || res?.redirect_url;
       if (!url) throw new Error("Payment provider did not return a redirect URL");
-      clearTimeout(safety);
       window.location.href = url;
     } catch (err) {
       clearTimeout(safety);
@@ -144,7 +204,7 @@ export default function Deposit() {
         <section className="deposit__section">
           <label className="deposit__label">Payment method</label>
           <div className="deposit__methods">
-            {METHODS.map(({ id, label, desc, tone, Icon, enabled }) => {
+            {METHODS.filter((m) => !(activeProvider === "daraja" && m.id === "card")).map(({ id, label, desc, tone, Icon, enabled }) => {
               const active = methodId === id;
               return (
                 <button
@@ -221,6 +281,10 @@ export default function Deposit() {
           </section>
         )}
 
+        {paymentMessage && (
+          <div className="deposit__kes" role="status">{paymentMessage}</div>
+        )}
+
         {error && (
           <div className="deposit__error" role="alert">
             <LuTriangleAlert size={16} strokeWidth={2} />
@@ -230,7 +294,7 @@ export default function Deposit() {
 
         <button type="submit" className="deposit__submit" disabled={!canSubmit}>
           {loading
-            ? "Preparing payment…"
+            ? (pendingTracking ? "Waiting for M-Pesa confirmation…" : "Preparing payment…")
             : showKes
               ? <>Continue to secure payment <LuExternalLink size={16} strokeWidth={2} /></>
               : <>Enter an amount <LuExternalLink size={16} strokeWidth={2} /></>}
