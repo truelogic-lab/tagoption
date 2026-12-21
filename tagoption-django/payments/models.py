@@ -97,6 +97,7 @@ class PaymentProviderConfig(models.Model):
         max_length=40, choices=TRANSACTION_TYPES, default="CustomerPayBillOnline"
     )
     daraja_shortcode = models.CharField(max_length=7, blank=True, default="")
+    daraja_callback_url = models.URLField(max_length=400, blank=True, default="")
     consumer_key_encrypted = models.TextField(blank=True, default="")
     consumer_secret_encrypted = models.TextField(blank=True, default="")
     passkey_encrypted = models.TextField(blank=True, default="")

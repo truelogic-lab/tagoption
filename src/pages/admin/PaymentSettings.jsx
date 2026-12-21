@@ -13,6 +13,7 @@ export default function PaymentSettings() {
     darajaEnvironment: "sandbox",
     transactionType: "CustomerPayBillOnline",
     shortcode: "",
+    callbackUrl: "",
     consumerKey: "",
     consumerSecret: "",
     passkey: "",
@@ -30,6 +31,7 @@ export default function PaymentSettings() {
           darajaEnvironment: data.darajaEnvironment || "sandbox",
           transactionType: data.transactionType || "CustomerPayBillOnline",
           shortcode: data.shortcode || "",
+          callbackUrl: data.callbackUrl || "",
         }));
         setConfigured({
           consumerKey: !!data.consumerKeySet,
@@ -128,6 +130,11 @@ export default function PaymentSettings() {
               <option value="CustomerPayBillOnline">Paybill</option>
               <option value="CustomerBuyGoodsOnline">Till</option>
             </select>
+          </label>
+
+          <label className="adm-payment-field">
+            <span>Daraja callback URL</span>
+            <input type="url" value={form.callbackUrl} onChange={(e) => update("callbackUrl", e.target.value)} placeholder="https://your-backend-domain/payments/daraja/callback" />
           </label>
 
           <label className="adm-payment-field">

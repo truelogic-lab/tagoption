@@ -88,8 +88,8 @@ def normalize_phone(value):
 
 def stk_push(*, amount, phone, reference, description):
     row, _, _, passkey, host = _credentials()
-    if not settings.DARAJA_CALLBACK_URL.startswith("https://"):
-        raise DarajaError("DARAJA_CALLBACK_URL must be a public HTTPS URL")
+    if not row.daraja_callback_url.startswith("https://"):
+        raise DarajaError("Configure a public HTTPS callback URL in Admin Dashboard")
 
     phone = normalize_phone(phone)
     amount = int(amount)
@@ -107,7 +107,7 @@ def stk_push(*, amount, phone, reference, description):
         "PartyA": phone,
         "PartyB": row.daraja_shortcode,
         "PhoneNumber": phone,
-        "CallBackURL": settings.DARAJA_CALLBACK_URL,
+        "CallBackURL": row.daraja_callback_url,
         "AccountReference": reference[:12],
         "TransactionDesc": description[:13],
     }

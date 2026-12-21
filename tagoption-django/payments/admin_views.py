@@ -1,3 +1,5 @@
+from urllib.parse import urlparse
+
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -15,6 +17,7 @@ def _settings_payload(row):
         "darajaEnvironment": row.daraja_environment,
         "transactionType": row.daraja_transaction_type,
         "shortcode": row.daraja_shortcode,
+        "callbackUrl": row.daraja_callback_url,
         "consumerKeySet": bool(row.consumer_key_encrypted),
         "consumerSecretSet": bool(row.consumer_secret_encrypted),
         "passkeySet": bool(row.passkey_encrypted),
@@ -36,6 +39,7 @@ def payment_settings(request):
         request.data.get("transactionType", row.daraja_transaction_type)
     ).strip()
     shortcode = str(request.data.get("shortcode", row.daraja_shortcode)).strip()
+    callback_url = str(request.data.get("callbackUrl", row.daraja_callback_url)).strip()
 
     if provider not in ("pesapal", "daraja"):
         return Response({"error": "Invalid payment provider"}, status=400)
@@ -45,6 +49,10 @@ def payment_settings(request):
         return Response({"error": "Choose Paybill or Till"}, status=400)
     if shortcode and (not shortcode.isdigit() or not 5 <= len(shortcode) <= 7):
         return Response({"error": "Shortcode must contain 5 to 7 digits"}, status=400)
+    if callback_url:
+        parsed_callback = urlparse(callback_url)
+        if parsed_callback.scheme != "https" or not parsed_callback.netloc:
+            return Response({"error": "Callback URL must be a valid public HTTPS URL"}, status=400)
 
     try:
         secrets = {}
@@ -60,6 +68,8 @@ def payment_settings(request):
         if provider == "daraja":
             if not shortcode:
                 return Response({"error": "Daraja shortcode is required"}, status=400)
+            if not callback_url:
+                return Response({"error": "Daraja callback URL is required"}, status=400)
             if not (row.consumer_key_encrypted or secrets.get("consumer_key_encrypted")):
                 return Response({"error": "Daraja Consumer Key is required"}, status=400)
             if not (row.consumer_secret_encrypted or secrets.get("consumer_secret_encrypted")):
@@ -71,6 +81,7 @@ def payment_settings(request):
         row.daraja_environment = environment
         row.daraja_transaction_type = transaction_type
         row.daraja_shortcode = shortcode
+        row.daraja_callback_url = callback_url
         for column, value in secrets.items():
             setattr(row, column, value)
         row.save()
