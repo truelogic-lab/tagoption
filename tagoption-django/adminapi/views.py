@@ -404,6 +404,12 @@ def withdrawal_review(request, withdrawal_id):
 
         bal = Balance.objects.select_for_update().get(user=w.user)
 
+        if w.amount_cents <= 0 or bal.escrow_cents < w.amount_cents:
+            return Response(
+                {"error": "Withdrawal escrow is inconsistent. Manual reconciliation required."},
+                status=409,
+            )
+
         if decision == "approve":
             # Funds were held in escrow at request time. Approving removes them
             # from escrow; the actual payout is out-of-band.
@@ -453,6 +459,15 @@ def withdrawal_review(request, withdrawal_id):
         w.reviewed_by = request.user
         w.reviewed_at = timezone.now()
         w.save()
+
+        Transaction.objects.select_for_update().filter(
+            user=w.user,
+            type="withdrawal-request",
+            reference=w.id,
+            status="pending",
+        ).update(
+            status="completed" if decision == "approve" else "failed"
+        )
 
     record(
         request.user, f"withdrawal.{decision}",
@@ -747,37 +762,10 @@ def credit_transaction(request, tx_id):
 @permission_classes([IsAuthenticated])
 @require_admin
 def approve_withdraw(request, tx_id):
-    provider_ref = (request.data.get("providerRef") or "").strip()
-
-    with db_transaction.atomic():
-        try:
-            tx = Transaction.objects.select_for_update().get(id=tx_id)
-        except Transaction.DoesNotExist:
-            return Response({"error": "Not found"}, status=404)
-
-        if tx.type != "withdraw":
-            return Response({"error": "Not a withdrawal"}, status=400)
-
-        if tx.status != "pending":
-            return Response({"error": "Withdrawal is not pending"}, status=409)
-
-        if tx.amount_cents <= 0:
-            return Response({"error": "Invalid withdrawal amount"}, status=400)
-
-        if len(provider_ref) > 64:
-            return Response({"error": "Provider reference is too long"}, status=400)
-
-        tx.status = "completed"
-        if provider_ref:
-            tx.reference = provider_ref
-        tx.save(update_fields=["status", "reference"])
-
-    record(
-        request.user, "tx.withdraw_approved",
-        target_type="transaction", target_id=tx.id,
-        metadata={"providerRef": provider_ref},
+    return Response(
+        {"error": "Legacy approval is disabled. Review the withdrawal from the Withdrawals page."},
+        status=410,
     )
-    return Response({"ok": True})
 
 
 @api_view(["GET"])
