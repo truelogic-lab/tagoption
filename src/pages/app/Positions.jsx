@@ -1,20 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
-import {
-  LuActivity, LuCircleCheckBig, LuReceiptText, LuArrowUp, LuArrowDown,
-  LuRefreshCw, LuTarget, LuClock, LuCircleAlert,
-} from "react-icons/lu";
 import { isLive } from "../../lib/api";
 import { on } from "../../lib/events";
 import { loadConfig } from "../../lib/configCache";
 
-const TAB_ICON_SIZE = 16;
-const TAB_ICON_STROKE = 2;
-
 const TABS = [
-  { id: "open",   label: "Open",         Icon: LuActivity     },
-  { id: "closed", label: "Closed",       Icon: LuCircleCheckBig },
-  { id: "tx",     label: "Transactions", Icon: LuReceiptText  },
+  { id: "open", label: "Open" },
+  { id: "closed", label: "Closed" },
+  { id: "tx", label: "Transactions" },
 ];
 
 const FILTERS = [
@@ -211,7 +204,6 @@ export default function Positions() {
               onClick={() => setTab(t.id)}
               aria-pressed={active}
             >
-              <t.Icon size={TAB_ICON_SIZE} strokeWidth={TAB_ICON_STROKE} />
               <span>{t.label}</span>
               {count > 0 && <span className="positions__count">{count}</span>}
             </button>
@@ -237,7 +229,6 @@ export default function Positions() {
 
       {loadError && firstLoadDone && (
         <div className="positions__error" role="alert">
-          <LuCircleAlert size={18} strokeWidth={2} />
           <div>
             <strong>Unable to load positions</strong>
             <span>Check your connection and try again.</span>
@@ -247,7 +238,7 @@ export default function Positions() {
             className="positions__retry"
             onClick={() => { setLoadError(null); store.refreshInFlight().catch(() => {}); }}
           >
-            <LuRefreshCw size={14} strokeWidth={2} /> Retry
+            Retry
           </button>
         </div>
       )}
@@ -276,7 +267,6 @@ export default function Positions() {
           <SkeletonList />
         ) : open.length === 0 ? (
           <Empty
-            icon={<LuRefreshCw size={28} strokeWidth={2} />}
             title={filter === "all" ? "No open positions" : `No ${filter} positions`}
             sub="Trades you place will appear here while they run."
           />
@@ -309,7 +299,6 @@ export default function Positions() {
                   <footer className="position__foot">
                     <span>{timeAgo(p.openedAt)}</span>
                     <span className={`position__live ${stopping ? "is-stopping" : ""}`}>
-                      <LuClock size={14} strokeWidth={2} />
                       {stopping ? "Stopping…" : `Settles in ${fmtCountdown(remaining)}`}
                     </span>
                   </footer>
@@ -325,7 +314,6 @@ export default function Positions() {
           <SkeletonList />
         ) : closed.length === 0 ? (
           <Empty
-            icon={<LuTarget size={28} strokeWidth={2} />}
             title={filter === "all" ? "No closed positions yet" : `No ${filter} positions`}
             sub="Settled trades will appear here."
           />
@@ -337,11 +325,6 @@ export default function Positions() {
               return (
                 <article className="history" key={p.id}>
                   <div className="history__left">
-                    <span className={`history__icon history__icon--${won ? "won" : "lost"}`}>
-                      {won
-                        ? <LuArrowUp size={16} strokeWidth={2} />
-                        : <LuArrowDown size={16} strokeWidth={2} />}
-                    </span>
                     <div>
                       <strong>{p.market}</strong>
                       <span>{p.contract} · {timeAgo(p.closedAt)}</span>
@@ -383,10 +366,9 @@ function SkeletonList() {
   );
 }
 
-function Empty({ icon, title, sub }) {
+function Empty({ title, sub }) {
   return (
     <div className="positions__empty">
-      <div className="positions__empty-icon">{icon}</div>
       <h3>{title}</h3>
       <p>{sub}</p>
     </div>
@@ -397,9 +379,6 @@ function TxList({ items, onDeposit }) {
   if (!items.length) {
     return (
       <div className="positions__empty">
-        <div className="positions__empty-icon">
-          <LuClock size={28} strokeWidth={2} />
-        </div>
         <h3>No activity yet</h3>
         <p>Deposits, withdrawals, and settled trades appear here.</p>
         <button className="btn btn-blue positions__empty-cta" onClick={onDeposit}>
@@ -427,11 +406,6 @@ function TxList({ items, onDeposit }) {
 
         return (
           <article className="tx-row" key={t.id ?? `${t.type}-${t.at}`}>
-            <span className={`tx-row__icon tx-row__icon--${isPos ? "in" : "out"}`}>
-              {isPos
-                ? <LuArrowUp size={16} strokeWidth={2} />
-                : <LuArrowDown size={16} strokeWidth={2} />}
-            </span>
             <div className="tx-row__body">
               <strong>{label}</strong>
               <span>{sub}</span>
