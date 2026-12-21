@@ -49,7 +49,7 @@ export default function TradeButtons({
         </div>
       )}
 
-      <div className="actions">
+      <div className={`actions ${isMatches ? "actions--matches" : "actions--evenodd"}`}>
         {contracts.map((side, index) => {
           const isThis = activeSide === side;
           const isOther = activeSide && !isThis;
