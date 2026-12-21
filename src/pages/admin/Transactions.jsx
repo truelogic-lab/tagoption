@@ -84,22 +84,6 @@ export default function Transactions() {
     }
   };
 
-  const approve = async (transaction) => {
-    if (!window.confirm(
-      `Mark withdrawal of $${Math.abs(transaction.amount).toFixed(2)} as paid?`
-    )) return;
-
-    setBusy(transaction.id);
-    try {
-      await adminApi.approveWithdraw(transaction.id);
-      await load();
-    } catch (e) {
-      alert(e.message || "Failed to approve");
-    } finally {
-      setBusy(null);
-    }
-  };
-
   return (
     <div className="adm-page adm-transactions">
       <div className="adm-hero adm-hero--compact">
@@ -213,16 +197,6 @@ export default function Transactions() {
                         disabled={busy === transaction.id}
                       >
                         {busy === transaction.id ? "Working…" : "Credit deposit"}
-                      </button>
-                    )}
-                    {transaction.type === "withdraw" && (
-                      <button
-                        type="button"
-                        className="adm-btn adm-btn--ok adm-btn--sm"
-                        onClick={() => approve(transaction)}
-                        disabled={busy === transaction.id}
-                      >
-                        {busy === transaction.id ? "Working…" : "Mark as paid"}
                       </button>
                     )}
                   </div>

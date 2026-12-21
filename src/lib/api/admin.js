@@ -32,9 +32,6 @@ export const adminApi = {
   /* ---------- Transactions ---------- */
   transactions: (params = {}) => http.get(`/admin/transactions${qs(params)}`),
   creditTx: (id) => http.post(`/admin/transactions/${id}/credit`, {}),
-  approveWithdraw: (id, providerRef) =>
-    http.post(`/admin/transactions/${id}/approve-withdraw`, { providerRef }),
-
   /* ---------- Withdrawals ---------- */
   withdrawals: (params = {}) => http.get(`/admin/withdrawals${qs(params)}`),
   reviewWithdrawal: (id, decision, reason) =>
