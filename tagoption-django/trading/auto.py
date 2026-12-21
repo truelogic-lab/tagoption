@@ -5,7 +5,9 @@ The loop runs in a background thread started by the start endpoint.
 import threading
 import time
 import uuid
+from decimal import Decimal, ROUND_HALF_UP
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from django.db import transaction as db_transaction
@@ -145,7 +147,30 @@ def _run_loop(run_pk):
 
             user = run.user
             base_stake_cents = run.stake_cents
-            stake_cents = int(round(base_stake_cents * (float(run.multiplier) ** run.consecutive_losses)))
+
+            # Calculate using Decimal to avoid float overflow and precision
+            # errors after consecutive losses.
+            stake_value = (
+                Decimal(base_stake_cents)
+                * (Decimal(str(run.multiplier)) ** int(run.consecutive_losses))
+            )
+            stake_cents = int(
+                stake_value.to_integral_value(rounding=ROUND_HALF_UP)
+            )
+
+            max_stake_cents = int(
+                (Decimal(str(settings.MAX_AUTO_STAKE)) * 100)
+                .to_integral_value(rounding=ROUND_HALF_UP)
+            )
+
+            if stake_cents <= 0 or stake_cents > max_stake_cents:
+                AutoRun.objects.filter(pk=run_pk).update(
+                    running=False,
+                    error="Maximum automated stake reached. Run stopped.",
+                    ended_at=timezone.now(),
+                )
+                return
+
             win_rate, _ = effective_win_rate(user)
             profit_cents = int(round(stake_cents * float(effective_payout_mult())))
             contract = "Even" if run.done % 2 == 0 else "Odd"

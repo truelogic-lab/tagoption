@@ -1,4 +1,6 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password as django_validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .notifications import Notification
@@ -22,6 +24,19 @@ class SignupSerializer(serializers.Serializer):
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("Email already registered")
         return value.lower()
+
+    def validate(self, attrs):
+        candidate = User(
+            email=attrs["email"],
+            name=attrs["name"],
+        )
+        try:
+            django_validate_password(attrs["password"], user=candidate)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({
+                "password": list(exc.messages)
+            })
+        return attrs
 
 
 class LoginSerializer(serializers.Serializer):

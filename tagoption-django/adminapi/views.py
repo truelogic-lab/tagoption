@@ -665,6 +665,13 @@ def adjust_user(request, user_id):
 
     with db_transaction.atomic():
         bal = Balance.objects.select_for_update().get_or_create(user=user)[0]
+
+        if bal.balance_cents + cents < 0:
+            return Response(
+                {"error": "Adjustment would make the available balance negative"},
+                status=400,
+            )
+
         bal.balance_cents += cents
         bal.save()
 
