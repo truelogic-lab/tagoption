@@ -185,7 +185,17 @@ def set_banned(request, user_id):
     except User.DoesNotExist:
         return Response({"error": "User not found"}, status=404)
 
-    banned = bool(request.data.get("banned"))
+    raw_banned = request.data.get("banned")
+    if isinstance(raw_banned, bool):
+        banned = raw_banned
+    elif isinstance(raw_banned, str) and raw_banned.strip().lower() in ("true", "1"):
+        banned = True
+    elif isinstance(raw_banned, str) and raw_banned.strip().lower() in ("false", "0"):
+        banned = False
+    elif isinstance(raw_banned, int) and raw_banned in (0, 1):
+        banned = bool(raw_banned)
+    else:
+        return Response({"error": "banned must be a boolean"}, status=400)
     reason = (request.data.get("reason") or "").strip()
 
     user.banned = banned

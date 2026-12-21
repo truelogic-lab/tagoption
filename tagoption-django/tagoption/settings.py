@@ -116,6 +116,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth_login": "5/min",
         "auth_signup": "3/hour",
+        "auth_refresh": "10/min",
     },
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "accounts.auth.VersionedJWTAuthentication",
@@ -152,6 +153,9 @@ CORS_ALLOW_CREDENTIALS = True
 PAYOUT_MULT = float(os.getenv("PAYOUT_MULT", "0.952"))
 WIN_RATE = float(os.getenv("WIN_RATE", "0.30"))
 MANUAL_TRADE_MS = int(os.getenv("MANUAL_TRADE_MS", "60000"))
+MAX_TRADE_STAKE = float(os.getenv("MAX_TRADE_STAKE", "10000"))
+MAX_AUTO_STAKE = float(os.getenv("MAX_AUTO_STAKE", "10000"))
+MAX_WITHDRAWAL = float(os.getenv("MAX_WITHDRAWAL", "10000"))
 
 PESAPAL_BASE_URL = os.getenv("PESAPAL_BASE_URL", "https://pay.pesapal.com/v3")
 PESAPAL_CONSUMER_KEY = os.getenv("PESAPAL_CONSUMER_KEY", "")

@@ -1,3 +1,5 @@
+import math
+from django.conf import settings
 from django.db import transaction as db_transaction
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -72,11 +74,15 @@ def _parse_withdrawal_body(request, require_destination):
 
     try:
         amount = float(amount)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None, None, None, "Invalid amount"
 
-    if amount <= 0:
-        return None, None, None, "Invalid amount"
+    if (
+        not math.isfinite(amount)
+        or amount <= 0
+        or amount > settings.MAX_WITHDRAWAL
+    ):
+        return None, None, None, "Invalid or excessive amount"
 
     return amount, method, destination or method, None
 

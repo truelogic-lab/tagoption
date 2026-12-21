@@ -1,4 +1,5 @@
 from datetime import timedelta
+import math
 import re
 
 from django.conf import settings
@@ -120,11 +121,15 @@ def _place(request):
 
     try:
         stake = float(stake)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return Response({"error": "Invalid stake"}, status=400)
 
-    if stake <= 0:
-        return Response({"error": "Invalid stake"}, status=400)
+    if (
+        not math.isfinite(stake)
+        or stake <= 0
+        or stake > settings.MAX_TRADE_STAKE
+    ):
+        return Response({"error": "Invalid or excessive stake"}, status=400)
 
     stake_cents = to_cents(stake)
     win_rate, _ = effective_win_rate(request.user)
@@ -270,11 +275,13 @@ def auto_start(request):
         target = float(target)
         stop_loss = float(stop_loss)
         multiplier = float(multiplier)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return Response({"error": "Invalid input"}, status=400)
 
     if (
-        count < 1 or count > 500 or stake <= 0
+        count < 1 or count > 500
+        or not all(math.isfinite(v) for v in (stake, target, stop_loss, multiplier))
+        or stake <= 0 or stake > settings.MAX_AUTO_STAKE
         or target < 0 or stop_loss < 0
         or multiplier < 1 or multiplier > 5
     ):

@@ -6,6 +6,8 @@ import threading
 import time
 import uuid
 
+from django.contrib.auth import get_user_model
+
 from django.db import transaction as db_transaction
 from django.utils import timezone
 
@@ -235,47 +237,57 @@ def start_auto(user, count, stake, target_profit, stop_loss, multiplier, market)
     target_cents = int(round(target_profit * 100))
     stop_cents = int(round(stop_loss * 100))
 
-    existing = AutoRun.objects.filter(user=user).first()
-    if existing and existing.running:
-        age = (timezone.now() - existing.heartbeat_at).total_seconds()
-        if age < STALE_SECONDS:
-            raise RuntimeError("Auto trade already running")
-        # Truly stale — the thread is gone, the row was never cleaned up.
-        existing.running = False
-        existing.ended_at = timezone.now()
-        existing.save(update_fields=["running", "ended_at"])
+    User = get_user_model()
 
-    run_id = new_run_id()
-    now = timezone.now()
+    # Lock the user row to serialize simultaneous requests.
+    with db_transaction.atomic():
+        locked_user = User.objects.select_for_update().get(pk=user.pk)
+        existing = AutoRun.objects.select_for_update().filter(
+            user=locked_user
+        ).first()
 
-    AutoRun.objects.update_or_create(
-        user=user,
-        defaults={
-            "run_id": run_id,
-            "running": True,
-            "cancel": False,
-            "count": count,
-            "done": 0,
-            "wins": 0,
-            "losses": 0,
-            "consecutive_losses": 0,
-            "stake_cents": stake_cents,
-            "multiplier": multiplier,
-            "target_cents": target_cents,
-            "stop_cents": stop_cents,
-            "market": market,
-            "pnl_cents": 0,
-            "error": None,
-            "started_at": now,
-            "ended_at": None,
-        },
-    )
+        if existing and existing.running:
+            age = (timezone.now() - existing.heartbeat_at).total_seconds()
+            if age < STALE_SECONDS:
+                raise RuntimeError("Auto trade already running")
 
-    run = AutoRun.objects.get(user=user)
-    thread = threading.Thread(target=_run_loop, args=(run.pk,), daemon=True)
-    thread.start()
+            existing.running = False
+            existing.ended_at = timezone.now()
+            existing.save(update_fields=["running", "ended_at"])
+
+        run, _ = AutoRun.objects.update_or_create(
+            user=locked_user,
+            defaults={
+                "run_id": new_run_id(),
+                "running": True,
+                "cancel": False,
+                "count": count,
+                "done": 0,
+                "wins": 0,
+                "losses": 0,
+                "consecutive_losses": 0,
+                "stake_cents": stake_cents,
+                "multiplier": multiplier,
+                "target_cents": target_cents,
+                "stop_cents": stop_cents,
+                "market": market,
+                "pnl_cents": 0,
+                "error": None,
+                "started_at": timezone.now(),
+                "ended_at": None,
+            },
+        )
+
+        run_pk = run.pk
+        db_transaction.on_commit(
+            lambda pk=run_pk: threading.Thread(
+                target=_run_loop,
+                args=(pk,),
+                daemon=True,
+            ).start()
+        )
+
     return run
-
 
 def stop_auto(user):
     """

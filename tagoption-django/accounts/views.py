@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from .throttles import LoginThrottle, SignupThrottle
+from .throttles import LoginThrottle, SignupThrottle, RefreshThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings
@@ -76,6 +76,7 @@ def login(request):
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([RefreshThrottle])
 def refresh(request):
     """
     Exchange a refresh token for a new access + refresh pair. The old refresh

@@ -29,3 +29,7 @@ class LoginThrottle(ClientIPThrottleMixin, AnonRateThrottle):
 
 class SignupThrottle(ClientIPThrottleMixin, AnonRateThrottle):
     scope = "auth_signup"
+
+
+class RefreshThrottle(ClientIPThrottleMixin, AnonRateThrottle):
+    scope = "auth_refresh"
