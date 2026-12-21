@@ -5028,3 +5028,79 @@
     transition: none;
   }
 }
+
+/* Positions — clean flat layout, no unnecessary boxes */
+.app .positions__tabs {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0 14px;
+  gap: 18px;
+}
+
+.app .positions__tab {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app .positions__tab.is-active {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--red);
+  box-shadow: none;
+}
+
+.app .positions__filters {
+  border: 0;
+  background: transparent;
+}
+
+.app .positions__filter,
+.app .positions__filter.is-active {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.app .position,
+.app .history,
+.app .tx-row,
+.app .positions__skeleton {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app .position,
+.app .history,
+.app .tx-row,
+.app .positions__skeleton {
+  border-bottom: 1px solid var(--border);
+}
+
+.app .position {
+  margin: 0;
+  padding: 16px 0;
+}
+
+.app .positions__skeleton {
+  padding: 14px 0;
+}
+
+.app .positions__error {
+  background: transparent;
+  border: 0;
+  border-left: 2px solid var(--red);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app .positions__stats {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
