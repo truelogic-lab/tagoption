@@ -188,7 +188,7 @@ export default function Deposit() {
                   aria-pressed={active}
                   disabled={!enabled}
                 >
-                  <span className="deposit__method-icon"><Icon size={20} strokeWidth={2} /></span>
+                  
                   <strong>{label}</strong>
                   <em>{enabled ? desc : "Coming soon"}</em>
                 </button>
