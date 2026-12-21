@@ -111,8 +111,23 @@ export default function Deposit() {
     if (!pendingTracking) return;
     let alive = true;
     let timer;
+    let attempts = 0;
+    const maxAttempts = 30;
 
     const check = async () => {
+      if (!alive) return;
+
+      if (attempts >= maxAttempts) {
+        setPaymentMessage(
+          "Payment is still pending. Check your M-Pesa messages and wallet history before trying again."
+        );
+        setPendingTracking("");
+        setLoading(false);
+        return;
+      }
+
+      attempts += 1;
+
       try {
         const result = await paymentsApi.status(pendingTracking);
         if (!alive) return;
