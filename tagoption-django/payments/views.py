@@ -14,8 +14,8 @@ from accounts.notifications import Notification
 from fx.service import current_rate
 from wallet.models import Balance, Transaction
 
-from .models import Deposit
-from . import service
+from .models import Deposit, PaymentProviderConfig
+from . import service, daraja_service
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ def _credit_deposit(deposit):
     """
     with db_transaction.atomic():
         locked = Deposit.objects.select_for_update().get(pk=deposit.pk)
-        if locked.status == Deposit.STATUS_COMPLETED:
+        if locked.status != Deposit.STATUS_PENDING:
             return False
 
         bal = Balance.objects.select_for_update().get_or_create(user=locked.user)[0]
@@ -71,9 +71,22 @@ def _credit_deposit(deposit):
 def start_deposit(request):
     usd_amount_raw = request.data.get("amount")
     client_rate_raw = request.data.get("rate")
-    method = (request.data.get("method") or "pesapal").strip()
-    phone = (request.data.get("phone") or "").strip()
-    email = (request.data.get("email") or request.user.email or "").strip()
+    method_raw = str(request.data.get("method") or "mpesa").strip().lower()
+    phone = str(request.data.get("phone") or "").strip()
+    email = str(request.data.get("email") or request.user.email or "").strip()
+
+    if method_raw in ("m-pesa", "mpesa"):
+        method = "M-Pesa"
+    elif method_raw in ("card", "visa", "mastercard"):
+        method = "Card"
+    else:
+        return Response({"error": "Choose M-Pesa or Card"}, status=400)
+
+    config = PaymentProviderConfig.objects.filter(id=1).first()
+    provider = config.active_provider if config else "pesapal"
+
+    if provider == "daraja" and method != "M-Pesa":
+        return Response({"error": "Card deposits are unavailable while Daraja is active"}, status=400)
 
     if not usd_amount_raw:
         return Response({"error": "amount is required"}, status=400)
@@ -83,15 +96,15 @@ def start_deposit(request):
     except Exception:
         return Response({"error": "Invalid amount"}, status=400)
 
-    if usd_amount <= 0:
+    if not usd_amount.is_finite() or usd_amount <= 0:
         return Response({"error": "Invalid amount"}, status=400)
 
-    # Server owns the rate. Client sends what it displayed so we can detect
-    # tampering or staleness, but the rate we use is ours.
     server_rate = Decimal(str(current_rate()["rate"]))
     if client_rate_raw not in (None, ""):
         try:
             client_rate = Decimal(str(client_rate_raw))
+            if not client_rate.is_finite() or client_rate <= 0:
+                raise ValueError()
         except Exception:
             return Response({"error": "Invalid rate"}, status=400)
 
@@ -102,15 +115,73 @@ def start_deposit(request):
                 status=409,
             )
 
-    # KES charged = USD amount * server rate, rounded to whole shillings.
     kes_amount = (usd_amount * server_rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     if kes_amount <= 0:
         return Response({"error": "Amount too small"}, status=400)
 
     usd_cents = int((usd_amount * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     kes_cents = int((kes_amount * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-
     reference = _new_reference()
+
+    if provider == "daraja":
+        try:
+            normalized_phone = daraja_service.normalize_phone(phone)
+        except daraja_service.DarajaError as exc:
+            return Response({"error": str(exc)}, status=400)
+
+        deposit = Deposit.objects.create(
+            user=request.user,
+            amount_cents=usd_cents,
+            kes_charged_cents=kes_cents,
+            rate_at_deposit=server_rate,
+            currency="USD",
+            method=method,
+            phone=normalized_phone,
+            email=email,
+            reference=reference,
+            provider="daraja",
+        )
+
+        try:
+            result = daraja_service.stk_push(
+                amount=int(kes_amount),
+                phone=normalized_phone,
+                reference=reference,
+                description="TagOption deposit",
+            )
+        except daraja_service.DarajaError as exc:
+            deposit.status = Deposit.STATUS_FAILED
+            deposit.save(update_fields=["status"])
+            log.warning("Daraja deposit %s could not be started: %s", reference, exc)
+            return Response({"error": str(exc)}, status=502)
+
+        checkout_id = result.get("checkout_request_id")
+        if not checkout_id:
+            deposit.status = Deposit.STATUS_FAILED
+            deposit.save(update_fields=["status"])
+            return Response({"error": "Safaricom returned no checkout reference"}, status=502)
+
+        tracking_id = f"daraja_{checkout_id}"[:80]
+        deposit.checkout_request_id = checkout_id
+        deposit.merchant_request_id = result.get("merchant_request_id", "")
+        deposit.order_tracking_id = tracking_id
+        deposit.save(update_fields=[
+            "checkout_request_id", "merchant_request_id", "order_tracking_id"
+        ])
+
+        return Response({
+            "reference": deposit.reference,
+            "orderTrackingId": tracking_id,
+            "provider": "daraja",
+            "message": result.get("customer_message"),
+            "amount": usd_cents / 100,
+            "kesCharged": kes_cents / 100,
+            "rate": float(server_rate),
+        }, status=201)
+
+    if provider != "pesapal":
+        return Response({"error": "Payment provider is not configured correctly"}, status=503)
+
     deposit = Deposit.objects.create(
         user=request.user,
         amount_cents=usd_cents,
@@ -121,13 +192,12 @@ def start_deposit(request):
         phone=phone,
         email=email,
         reference=reference,
+        provider="pesapal",
     )
 
     try:
         result = service.submit_order(
             reference=reference,
-            # Pesapal operates in KES for Kenyan merchants. Send shillings,
-            # not the USD figure the user typed.
             amount=float(kes_amount),
             currency="KES",
             description=f"TagOption deposit (${usd_amount})",
@@ -137,24 +207,22 @@ def start_deposit(request):
     except service.PesapalError as exc:
         deposit.status = Deposit.STATUS_FAILED
         deposit.save(update_fields=["status"])
-        log.warning("deposit %s submission failed: %s", reference, exc)
+        log.warning("Pesapal deposit %s submission failed: %s", reference, exc)
         return Response({"error": str(exc)}, status=502)
 
     deposit.order_tracking_id = result["order_tracking_id"]
     deposit.redirect_url = result["redirect_url"]
     deposit.save(update_fields=["order_tracking_id", "redirect_url"])
 
-    return Response(
-        {
-            "reference": deposit.reference,
-            "orderTrackingId": deposit.order_tracking_id,
-            "redirectUrl": deposit.redirect_url,
-            "amount": usd_cents / 100,
-            "kesCharged": kes_cents / 100,
-            "rate": float(server_rate),
-        },
-        status=201,
-    )
+    return Response({
+        "reference": deposit.reference,
+        "orderTrackingId": deposit.order_tracking_id,
+        "redirectUrl": deposit.redirect_url,
+        "provider": "pesapal",
+        "amount": usd_cents / 100,
+        "kesCharged": kes_cents / 100,
+        "rate": float(server_rate),
+    }, status=201)
 
 
 def _deposit_payload(deposit):
@@ -245,6 +313,97 @@ def ipn(request):
         deposit.save(update_fields=["order_tracking_id", "last_status_payload"])
 
     return Response({"status": "ok"}, status=200)
+
+
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def daraja_callback(request):
+    """
+    Safaricom callback is not trusted by itself.
+    Confirm the checkout with the STK Query API and match callback metadata
+    against the saved deposit before crediting.
+    """
+    payload = request.data or {}
+    callback_data = (payload.get("Body") or {}).get("stkCallback") or {}
+    checkout_id = str(callback_data.get("CheckoutRequestID") or "").strip()
+
+    if not checkout_id:
+        return Response({"ResultCode": 0, "ResultDesc": "Ignored"}, status=200)
+
+    try:
+        deposit = Deposit.objects.get(
+            checkout_request_id=checkout_id,
+            provider="daraja",
+        )
+    except Deposit.DoesNotExist:
+        log.warning("Daraja callback for unknown checkout reference")
+        return Response({"ResultCode": 0, "ResultDesc": "Unknown checkout"}, status=200)
+
+    if deposit.status != Deposit.STATUS_PENDING:
+        return Response({"ResultCode": 0, "ResultDesc": "Already processed"}, status=200)
+
+    try:
+        verified = daraja_service.query_stk(checkout_id)
+    except daraja_service.DarajaError as exc:
+        log.warning("Daraja verification temporarily failed for %s: %s", deposit.reference, exc)
+        return Response({"ResultCode": 1, "ResultDesc": "Verification pending"}, status=503)
+
+    query_code = str(verified.get("ResultCode", ""))
+    callback_code = str(callback_data.get("ResultCode", ""))
+
+    if query_code != "0" or callback_code != "0":
+        deposit.last_status_payload = {
+            "provider": "daraja",
+            "queryResultCode": query_code,
+            "callbackResultCode": callback_code,
+        }
+        deposit.status = Deposit.STATUS_FAILED
+        deposit.save(update_fields=["last_status_payload", "status"])
+        return Response({"ResultCode": 0, "ResultDesc": "Payment not completed"}, status=200)
+
+    metadata_items = (
+        (callback_data.get("CallbackMetadata") or {}).get("Item") or []
+    )
+    metadata = {
+        str(item.get("Name")): item.get("Value")
+        for item in metadata_items
+        if isinstance(item, dict) and item.get("Name")
+    }
+
+    try:
+        paid_amount = Decimal(str(metadata.get("Amount")))
+        paid_phone = daraja_service.normalize_phone(metadata.get("PhoneNumber"))
+    except Exception:
+        log.warning("Daraja callback metadata invalid for %s", deposit.reference)
+        return Response({"ResultCode": 1, "ResultDesc": "Invalid payment metadata"}, status=400)
+
+    expected_amount = Decimal(deposit.kes_charged_cents) / Decimal("100")
+    if paid_amount != expected_amount or paid_phone != deposit.phone:
+        log.error("Daraja payment metadata mismatch for deposit %s", deposit.reference)
+        deposit.last_status_payload = {
+            "provider": "daraja",
+            "verification": "metadata_mismatch",
+        }
+        deposit.save(update_fields=["last_status_payload"])
+        return Response({"ResultCode": 1, "ResultDesc": "Payment details mismatch"}, status=400)
+
+    receipt = str(metadata.get("MpesaReceiptNumber") or "").strip()
+    if not receipt:
+        return Response({"ResultCode": 1, "ResultDesc": "Missing M-Pesa receipt"}, status=400)
+
+    deposit.confirmation_code = receipt[:64]
+    deposit.last_status_payload = {
+        "provider": "daraja",
+        "verified": True,
+        "queryResultCode": query_code,
+        "paidAmount": str(paid_amount),
+        "paidPhone": paid_phone,
+        "receipt": receipt[:64],
+    }
+    deposit.save(update_fields=["confirmation_code", "last_status_payload"])
+    _credit_deposit(deposit)
+    return Response({"ResultCode": 0, "ResultDesc": "Accepted"}, status=200)
 
 
 @api_view(["GET"])
