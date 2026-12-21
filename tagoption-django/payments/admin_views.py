@@ -1,3 +1,4 @@
+import os
 from urllib.parse import urlparse
 
 from rest_framework.decorators import api_view, permission_classes
@@ -17,6 +18,26 @@ def _valid_https(value):
     parsed = urlparse(value)
     return parsed.scheme == "https" and bool(parsed.netloc)
 
+
+
+def _detected_daraja_callback(request):
+    """
+    Build the public Daraja callback URL.
+    Explicit environment configuration takes priority, followed by Render.
+    """
+    configured = (
+        os.getenv("DARAJA_CALLBACK_URL", "").strip()
+        or os.getenv("RENDER_EXTERNAL_URL", "").strip()
+    )
+
+    if configured:
+        parsed = urlparse(configured)
+        if parsed.scheme == "https" and parsed.netloc:
+            return f"{configured.rstrip('/')}/payments/daraja/callback"
+
+    return request.build_absolute_uri(
+        "/payments/daraja/callback"
+    )
 
 def _settings_payload(row):
     return {
@@ -43,13 +64,21 @@ def payment_settings(request):
     row, _ = PaymentProviderConfig.objects.get_or_create(id=1)
 
     if request.method == "GET":
+        if not row.daraja_callback_url:
+            row.daraja_callback_url = _detected_daraja_callback(request)
+            row.save(update_fields=["daraja_callback_url", "updated_at"])
         return Response(_settings_payload(row))
 
     provider = str(request.data.get("activeProvider", row.active_provider)).strip().lower()
     daraja_environment = str(request.data.get("darajaEnvironment", row.daraja_environment)).strip().lower()
     transaction_type = str(request.data.get("transactionType", row.daraja_transaction_type)).strip()
     shortcode = str(request.data.get("shortcode", row.daraja_shortcode)).strip()
-    daraja_callback = str(request.data.get("callbackUrl", row.daraja_callback_url)).strip()
+    daraja_callback = str(
+        request.data.get("callbackUrl") or row.daraja_callback_url or ""
+    ).strip()
+
+    if not daraja_callback:
+        daraja_callback = _detected_daraja_callback(request)
 
     pesapal_environment = str(request.data.get("pesapalEnvironment", row.pesapal_environment)).strip().lower()
     pesapal_ipn_url = str(request.data.get("pesapalIpnUrl", row.pesapal_ipn_url)).strip()
