@@ -92,12 +92,22 @@ class PaymentProviderConfig(models.Model):
 
     id = models.IntegerField(primary_key=True, default=1, editable=False)
     active_provider = models.CharField(max_length=16, choices=PROVIDERS, default="pesapal")
+    pesapal_environment = models.CharField(max_length=16, choices=ENVIRONMENTS, default="sandbox")
+    pesapal_consumer_key_encrypted = models.TextField(blank=True, default="")
+    pesapal_consumer_secret_encrypted = models.TextField(blank=True, default="")
+    pesapal_ipn_url = models.URLField(max_length=400, blank=True, default="")
+    pesapal_callback_url = models.URLField(max_length=400, blank=True, default="")
     daraja_environment = models.CharField(max_length=16, choices=ENVIRONMENTS, default="sandbox")
     daraja_transaction_type = models.CharField(
         max_length=40, choices=TRANSACTION_TYPES, default="CustomerPayBillOnline"
     )
     daraja_shortcode = models.CharField(max_length=7, blank=True, default="")
     daraja_callback_url = models.URLField(max_length=400, blank=True, default="")
+    pesapal_environment = models.CharField(max_length=16, choices=ENVIRONMENTS, default="sandbox")
+    pesapal_consumer_key_encrypted = models.TextField(blank=True, default="")
+    pesapal_consumer_secret_encrypted = models.TextField(blank=True, default="")
+    pesapal_ipn_url = models.URLField(max_length=400, blank=True, default="")
+    pesapal_callback_url = models.URLField(max_length=400, blank=True, default="")
     consumer_key_encrypted = models.TextField(blank=True, default="")
     consumer_secret_encrypted = models.TextField(blank=True, default="")
     passkey_encrypted = models.TextField(blank=True, default="")

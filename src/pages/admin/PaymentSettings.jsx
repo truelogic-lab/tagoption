@@ -14,9 +14,19 @@ export default function PaymentSettings() {
     transactionType: "CustomerPayBillOnline",
     shortcode: "",
     callbackUrl: "",
+    pesapalEnvironment: "sandbox",
+    pesapalConsumerKey: "",
+    pesapalConsumerSecret: "",
+    pesapalIpnUrl: "",
+    pesapalCallbackUrl: "",
     consumerKey: "",
     consumerSecret: "",
     passkey: "",
+    pesapalEnvironment: "sandbox",
+    pesapalConsumerKey: "",
+    pesapalConsumerSecret: "",
+    pesapalIpnUrl: "",
+    pesapalCallbackUrl: "",
   });
   const [configured, setConfigured] = useState({});
 
@@ -32,11 +42,18 @@ export default function PaymentSettings() {
           transactionType: data.transactionType || "CustomerPayBillOnline",
           shortcode: data.shortcode || "",
           callbackUrl: data.callbackUrl || "",
+          pesapalEnvironment: data.pesapalEnvironment || "sandbox",
+          pesapalIpnUrl: data.pesapalIpnUrl || "",
+          pesapalCallbackUrl: data.pesapalCallbackUrl || "",
         }));
         setConfigured({
           consumerKey: !!data.consumerKeySet,
           consumerSecret: !!data.consumerSecretSet,
           passkey: !!data.passkeySet,
+        pesapalConsumerKey: !!data.pesapalConsumerKeySet,
+        pesapalConsumerSecret: !!data.pesapalConsumerSecretSet,
+          pesapalConsumerKey: !!data.pesapalConsumerKeySet,
+          pesapalConsumerSecret: !!data.pesapalConsumerSecretSet,
         });
       })
       .catch((e) => active && setError(e.message || "Could not load payment settings"))
@@ -57,7 +74,7 @@ export default function PaymentSettings() {
     try {
       const payload = { ...form };
       Object.keys(payload).forEach((key) => {
-        if (["consumerKey", "consumerSecret", "passkey"].includes(key) && !payload[key].trim()) {
+        if (["consumerKey", "consumerSecret", "passkey", "pesapalConsumerKey", "pesapalConsumerSecret"].includes(key) && !payload[key].trim()) {
           delete payload[key];
         }
       });
@@ -67,7 +84,7 @@ export default function PaymentSettings() {
         consumerSecret: !!data.consumerSecretSet,
         passkey: !!data.passkeySet,
       });
-      setForm((current) => ({ ...current, consumerKey: "", consumerSecret: "", passkey: "" }));
+      setForm((current) => ({ ...current, consumerKey: "", consumerSecret: "", passkey: "", pesapalConsumerKey: "", pesapalConsumerSecret: "" }));
       setSaved("Payment provider settings saved.");
     } catch (e) {
       setError(e.message || "Could not save payment settings");
@@ -108,6 +125,71 @@ export default function PaymentSettings() {
           <p className="adm-payment-note">
             Daraja mode accepts M-Pesa deposits only. Card deposits are unavailable while Daraja is active.
           </p>
+        </section>
+
+        <section className="adm-payment-section">
+          <div className="adm-payment-heading">
+            <h2>Pesapal credentials</h2>
+            <p>Credentials are encrypted and never displayed after saving.</p>
+          </div>
+          <label className="adm-payment-field">
+            <span>Environment</span>
+            <select value={form.pesapalEnvironment} onChange={(e) => update("pesapalEnvironment", e.target.value)}>
+              <option value="sandbox">Sandbox</option>
+              <option value="production">Production</option>
+            </select>
+          </label>
+          <label className="adm-payment-field">
+            <span>Consumer Key {configured.pesapalConsumerKey && <em>Configured</em>}</span>
+            <input type="password" autoComplete="new-password" value={form.pesapalConsumerKey} onChange={(e) => update("pesapalConsumerKey", e.target.value)} placeholder={configured.pesapalConsumerKey ? "Saved securely — leave blank to keep" : "Enter Pesapal Consumer Key"} />
+          </label>
+          <label className="adm-payment-field">
+            <span>Consumer Secret {configured.pesapalConsumerSecret && <em>Configured</em>}</span>
+            <input type="password" autoComplete="new-password" value={form.pesapalConsumerSecret} onChange={(e) => update("pesapalConsumerSecret", e.target.value)} placeholder={configured.pesapalConsumerSecret ? "Saved securely — leave blank to keep" : "Enter Pesapal Consumer Secret"} />
+          </label>
+          <label className="adm-payment-field">
+            <span>Pesapal IPN URL</span>
+            <input type="url" value={form.pesapalIpnUrl} onChange={(e) => update("pesapalIpnUrl", e.target.value)} placeholder="https://your-domain/payments/ipn" />
+          </label>
+          <label className="adm-payment-field">
+            <span>Pesapal callback URL</span>
+            <input type="url" value={form.pesapalCallbackUrl} onChange={(e) => update("pesapalCallbackUrl", e.target.value)} placeholder="https://your-domain/payments/callback" />
+          </label>
+        </section>
+
+        <section className="adm-payment-section">
+          <div className="adm-payment-heading">
+            <h2>Pesapal credentials</h2>
+            <p>Use your Pesapal dashboard credentials. Secrets are encrypted and never sent back to the browser.</p>
+          </div>
+
+          <label className="adm-payment-field">
+            <span>Environment</span>
+            <select value={form.pesapalEnvironment} onChange={(e) => update("pesapalEnvironment", e.target.value)}>
+              <option value="sandbox">Sandbox</option>
+              <option value="production">Production</option>
+            </select>
+          </label>
+
+          <label className="adm-payment-field">
+            <span>Consumer Key {configured.pesapalConsumerKey && <em>Configured</em>}</span>
+            <input type="password" autoComplete="new-password" value={form.pesapalConsumerKey} onChange={(e) => update("pesapalConsumerKey", e.target.value)} placeholder={configured.pesapalConsumerKey ? "Saved securely — leave blank to keep" : "Enter Pesapal Consumer Key"} />
+          </label>
+
+          <label className="adm-payment-field">
+            <span>Consumer Secret {configured.pesapalConsumerSecret && <em>Configured</em>}</span>
+            <input type="password" autoComplete="new-password" value={form.pesapalConsumerSecret} onChange={(e) => update("pesapalConsumerSecret", e.target.value)} placeholder={configured.pesapalConsumerSecret ? "Saved securely — leave blank to keep" : "Enter Pesapal Consumer Secret"} />
+          </label>
+
+          <label className="adm-payment-field">
+            <span>IPN URL</span>
+            <input type="url" value={form.pesapalIpnUrl} onChange={(e) => update("pesapalIpnUrl", e.target.value)} placeholder="https://your-domain/payments/pesapal/ipn" />
+          </label>
+
+          <label className="adm-payment-field">
+            <span>Callback URL</span>
+            <input type="url" value={form.pesapalCallbackUrl} onChange={(e) => update("pesapalCallbackUrl", e.target.value)} placeholder="https://your-domain/payments/pesapal/callback" />
+          </label>
         </section>
 
         <section className="adm-payment-section">

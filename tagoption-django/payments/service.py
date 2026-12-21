@@ -1,16 +1,7 @@
 """
 Pesapal API 3.0 adapter.
-
-Flow:
-    1. request_token()          bearer token, cached in-process for 4 minutes
-    2. ensure_ipn()             register the IPN URL, cache the id in the DB
-    3. submit_order()           returns { redirect_url, order_tracking_id }
-    4. get_status()             authoritative status; never trust the IPN body
-
-Docs: https://developer.pesapal.com/how-to-integrate/e-commerce/api-30-json
-
-Timeouts on every request. A Pesapal outage that hangs the deposit endpoint
-for 30 seconds is worse than one that fails fast and lets the client retry.
+Credentials are read from encrypted admin settings when configured.
+Environment variables remain supported as a fallback.
 """
 
 import logging
@@ -19,7 +10,8 @@ import time
 import requests
 from django.conf import settings
 
-from .models import PesapalConfig
+from .models import PesapalConfig, PaymentProviderConfig
+from .provider_secrets import decrypt_secret, ProviderSecretError
 
 log = logging.getLogger(__name__)
 
@@ -32,8 +24,46 @@ class PesapalError(Exception):
     pass
 
 
+def _config():
+    return PaymentProviderConfig.objects.filter(id=1).first()
+
+
 def _base():
+    row = _config()
+    if row:
+        if row.pesapal_environment == "production":
+            return "https://pay.pesapal.com/v3"
+        return "https://cybqa.pesapal.com/pesapalv3"
     return settings.PESAPAL_BASE_URL.rstrip("/")
+
+
+def _credentials():
+    row = _config()
+    try:
+        if row and row.pesapal_consumer_key_encrypted and row.pesapal_consumer_secret_encrypted:
+            return (
+                decrypt_secret(row.pesapal_consumer_key_encrypted),
+                decrypt_secret(row.pesapal_consumer_secret_encrypted),
+            )
+    except ProviderSecretError as exc:
+        raise PesapalError(str(exc)) from exc
+
+    return (
+        getattr(settings, "PESAPAL_CONSUMER_KEY", ""),
+        getattr(settings, "PESAPAL_CONSUMER_SECRET", ""),
+    )
+
+
+def _ipn_url():
+    row = _config()
+    return (row.pesapal_ipn_url if row and row.pesapal_ipn_url
+            else getattr(settings, "PESAPAL_IPN_URL", ""))
+
+
+def _callback_url():
+    row = _config()
+    return (row.pesapal_callback_url if row and row.pesapal_callback_url
+            else getattr(settings, "PESAPAL_CALLBACK_URL", ""))
 
 
 def request_token():
@@ -41,25 +71,27 @@ def request_token():
     if _TOKEN_CACHE["value"] and _TOKEN_CACHE["expires_at"] > now + 30:
         return _TOKEN_CACHE["value"]
 
-    if not settings.PESAPAL_CONSUMER_KEY or not settings.PESAPAL_CONSUMER_SECRET:
+    consumer_key, consumer_secret = _credentials()
+    if not consumer_key or not consumer_secret:
         raise PesapalError("Pesapal credentials not configured")
 
     try:
-        r = requests.post(
+        response = requests.post(
             f"{_base()}/api/Auth/RequestToken",
-            json={
-                "consumer_key": settings.PESAPAL_CONSUMER_KEY,
-                "consumer_secret": settings.PESAPAL_CONSUMER_SECRET,
-            },
+            json={"consumer_key": consumer_key, "consumer_secret": consumer_secret},
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             timeout=_TIMEOUT,
         )
     except requests.RequestException as exc:
         raise PesapalError(f"Auth request failed: {exc}") from exc
 
-    data = r.json() if r.content else {}
-    if not r.ok or not data.get("token"):
-        raise PesapalError(data.get("message") or f"Pesapal auth failed ({r.status_code})")
+    try:
+        data = response.json() if response.content else {}
+    except ValueError as exc:
+        raise PesapalError("Pesapal returned an invalid authentication response") from exc
+
+    if not response.ok or not data.get("token"):
+        raise PesapalError(data.get("message") or f"Pesapal auth failed ({response.status_code})")
 
     _TOKEN_CACHE["value"] = data["token"]
     _TOKEN_CACHE["expires_at"] = now + _TOKEN_TTL
@@ -69,7 +101,7 @@ def request_token():
 def _authed(method, path, json_body=None):
     token = request_token()
     try:
-        r = requests.request(
+        response = requests.request(
             method,
             f"{_base()}{path}",
             json=json_body,
@@ -83,21 +115,22 @@ def _authed(method, path, json_body=None):
     except requests.RequestException as exc:
         raise PesapalError(f"{path} request failed: {exc}") from exc
 
-    data = r.json() if r.content else {}
-    if not r.ok:
-        msg = data.get("message") or (data.get("error") or {}).get("message") or f"Pesapal {path} failed ({r.status_code})"
-        raise PesapalError(msg)
+    try:
+        data = response.json() if response.content else {}
+    except ValueError as exc:
+        raise PesapalError("Pesapal returned an invalid response") from exc
+
+    if not response.ok:
+        error = data.get("error") or {}
+        message = data.get("message") or error.get("message")
+        raise PesapalError(message or f"Pesapal request failed ({response.status_code})")
     return data
 
 
 def ensure_ipn():
-    """
-    Register the IPN URL once and persist the resulting id. Re-registering on
-    every cold start is wasteful and risks rate-limiting.
-    """
-    url = settings.PESAPAL_IPN_URL
+    url = _ipn_url()
     if not url:
-        raise PesapalError("PESAPAL_IPN_URL not configured")
+        raise PesapalError("Pesapal IPN URL not configured")
 
     existing = PesapalConfig.objects.filter(id=1).first()
     if existing and existing.ipn_url == url:
@@ -108,9 +141,10 @@ def ensure_ipn():
         "/api/URLSetup/RegisterIPN",
         {
             "url": url,
-            "ipn_notification_type": settings.PESAPAL_IPN_TYPE,
+            "ipn_notification_type": getattr(settings, "PESAPAL_IPN_TYPE", "GET"),
         },
     )
+
     ipn_id = data.get("ipn_id")
     if not ipn_id:
         raise PesapalError((data.get("error") or {}).get("message") or "IPN registration failed")
@@ -119,19 +153,23 @@ def ensure_ipn():
         id=1,
         defaults={"ipn_id": ipn_id, "ipn_url": url},
     )
-    log.info("pesapal: registered IPN %s -> %s", ipn_id, url)
+    log.info("Pesapal IPN registered: %s", url)
     return ipn_id
 
 
-def submit_order(*, reference, amount, currency, description, email, phone, first_name="Customer", last_name="TagOption"):
+def submit_order(*, reference, amount, currency, description, email, phone,
+                 first_name="Customer", last_name="TagOption"):
     ipn_id = ensure_ipn()
+    callback_url = _callback_url()
+    if not callback_url:
+        raise PesapalError("Pesapal callback URL not configured")
 
     body = {
         "id": reference,
         "currency": currency,
         "amount": float(amount),
         "description": description,
-        "callback_url": settings.PESAPAL_CALLBACK_URL,
+        "callback_url": callback_url,
         "notification_id": ipn_id,
         "billing_address": {
             "email_address": email or "customer@tagoption.ke",
