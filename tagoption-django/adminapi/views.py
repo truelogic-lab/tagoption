@@ -711,8 +711,14 @@ def credit_transaction(request, tx_id):
         except Transaction.DoesNotExist:
             return Response({"error": "Not found"}, status=404)
 
-        if tx.status == "completed":
-            return Response({"error": "Already credited"}, status=409)
+        if tx.type != "deposit":
+            return Response({"error": "Only deposit transactions can be credited"}, status=400)
+
+        if tx.status != "pending":
+            return Response({"error": "Transaction is not pending"}, status=409)
+
+        if tx.amount_cents <= 0:
+            return Response({"error": "Invalid deposit amount"}, status=400)
 
         tx.status = "completed"
         tx.save(update_fields=["status"])
@@ -751,8 +757,15 @@ def approve_withdraw(request, tx_id):
 
         if tx.type != "withdraw":
             return Response({"error": "Not a withdrawal"}, status=400)
-        if tx.status == "completed":
-            return Response({"error": "Already approved"}, status=409)
+
+        if tx.status != "pending":
+            return Response({"error": "Withdrawal is not pending"}, status=409)
+
+        if tx.amount_cents <= 0:
+            return Response({"error": "Invalid withdrawal amount"}, status=400)
+
+        if len(provider_ref) > 64:
+            return Response({"error": "Provider reference is too long"}, status=400)
 
         tx.status = "completed"
         if provider_ref:
