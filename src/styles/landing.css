@@ -1933,3 +1933,45 @@
     animation: none;
   }
 }
+
+
+/* FINAL HERO: Venetian reveal only — no floating or rolling image */
+.hero--cinematic .hero__visual {
+  animation: none !important;
+  transform: translateY(-50%);
+  transition: none !important;
+  will-change: auto;
+}
+
+.hero--cinematic .hero__slat-reveal {
+  animation: none;
+  transform: none;
+}
+
+.hero--cinematic .hero__slat {
+  animation-name: venetian-slat-open !important;
+  animation-duration: 850ms !important;
+  animation-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1) !important;
+  animation-delay: var(--slat-delay) !important;
+  animation-fill-mode: forwards !important;
+}
+
+@media (max-width: 900px) {
+  .hero--cinematic .hero__visual {
+    transform: none;
+    animation: none !important;
+  }
+
+  .hero--cinematic .hero__slat {
+    animation-duration: 750ms !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero--cinematic .hero__slat {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
