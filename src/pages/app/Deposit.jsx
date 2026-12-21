@@ -14,54 +14,11 @@ const QUICK_AMOUNTS = [5, 10, 25, 50, 100];
  * touch this app. USDT is disabled until a TRC20 deposit flow exists.
  */
 const METHODS = [
-  { id: "mpesa", label: "M-Pesa", desc: "Mobile money",      tone: "green", Icon: LuSmartphone, enabled: true  },
-  { id: "card",  label: "Card",   desc: "Visa / Mastercard", tone: "blue",  Icon: LuCreditCard, enabled: true  },
-  { id: "usdt",  label: "USDT",   desc: "TRC20 wallet",      tone: "green", Icon: LuCoins,      enabled: false },
+  { id: "mpesa", label: "M-Pesa", desc: "Pay with your M-Pesa number",      tone: "green", Icon: LuSmartphone, enabled: true  },
+  { id: "card",  label: "Card",   desc: "Visa or Mastercard", tone: "blue",  Icon: LuCreditCard, enabled: true  },
+  { id: "usdt",  label: "USDT",   desc: "Crypto wallet",      tone: "green", Icon: LuCoins,      enabled: false },
 ];
 
-const CREDIT_TEXT = "Developed by Warren";
-
-/**
- * Type, hold, erase, repeat. Falls back to static text under
- * prefers-reduced-motion so the credit is never animated for users who
- * opted out at the OS level.
- */
-function Typewriter({ text, speed = 90, holdMs = 1800, eraseMs = 55, gapMs = 500 }) {
-  const [visible, setVisible] = useState(text);
-  const [phase, setPhase] = useState("hold");
-
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      setVisible(text);
-      return;
-    }
-
-    let timer;
-    if (phase === "hold") {
-      timer = setTimeout(() => setPhase("erase"), holdMs);
-    } else if (phase === "erase") {
-      timer = setTimeout(
-        () => (visible.length ? setVisible(visible.slice(0, -1)) : setPhase("type")),
-        visible.length ? eraseMs : gapMs
-      );
-    } else if (phase === "type") {
-      timer = setTimeout(
-        () => (visible.length < text.length
-          ? setVisible(text.slice(0, visible.length + 1))
-          : setPhase("hold")),
-        speed
-      );
-    }
-    return () => clearTimeout(timer);
-  }, [visible, phase, text, speed, holdMs, eraseMs, gapMs]);
-
-  return (
-    <span aria-hidden="true">
-      {visible}
-      <span className="deposit__credit-caret">|</span>
-    </span>
-  );
-}
 
 export default function Deposit() {
   const { store } = useOutletContext();
@@ -133,7 +90,7 @@ export default function Deposit() {
         if (!alive) return;
 
         if (result?.status === "completed") {
-          setPaymentMessage("Payment confirmed. Your wallet has been credited.");
+          setPaymentMessage("Payment received. Your wallet balance has been updated.");
           setPendingTracking("");
           setLoading(false);
         } else if (result?.status === "failed" || result?.status === "reversed") {
@@ -192,7 +149,7 @@ export default function Deposit() {
       if (res?.provider === "daraja") {
         if (!res?.orderTrackingId) throw new Error("M-Pesa checkout reference was not returned");
         setPendingTracking(res.orderTrackingId);
-        setPaymentMessage("STK Push sent. Check your phone and enter your M-Pesa PIN to complete payment.");
+        setPaymentMessage("A payment request has been sent to your phone. Enter your M-Pesa PIN to approve it.");
         return;
       }
 
@@ -209,15 +166,16 @@ export default function Deposit() {
   return (
     <div className="deposit">
       <header className="deposit__head">
-        <h1 className="deposit__title">Deposit</h1>
+        <h1 className="deposit__title">Add funds</h1>
+        <p className="deposit__intro">Choose a payment method and enter how much you want to add.</p>
         <p className="deposit__balance">
-          Balance <strong>${Number(store.balance || 0).toFixed(2)}</strong>
+          Available balance <strong>${Number(store.balance || 0).toFixed(2)}</strong>
         </p>
       </header>
 
       <form className="deposit__card" onSubmit={submit}>
         <section className="deposit__section">
-          <label className="deposit__label">Payment method</label>
+          <label className="deposit__label">How would you like to pay?</label>
           <div className="deposit__methods">
             {METHODS.filter((m) => !(activeProvider === "daraja" && m.id === "card")).map(({ id, label, desc, tone, Icon, enabled }) => {
               const active = methodId === id;
@@ -240,7 +198,7 @@ export default function Deposit() {
         </section>
 
         <section className="deposit__section">
-          <label className="deposit__label" htmlFor="deposit-amount">Amount (USD)</label>
+          <label className="deposit__label" htmlFor="deposit-amount">How much would you like to add? (USD)</label>
 
           <div className="deposit__amount">
             <span className="deposit__amount-cur">$</span>
@@ -250,7 +208,7 @@ export default function Deposit() {
               inputMode="decimal"
               min={MIN_USD}
               step="0.01"
-              placeholder="10.00"
+              placeholder="Enter amount"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               autoFocus
@@ -273,22 +231,22 @@ export default function Deposit() {
 
           {showKes && (
             <div className="deposit__kes">
-              You pay <strong>KSh {kesAmount.toLocaleString()}</strong>
-              <span>at 1 USD = {rate.toFixed(2)} KES</span>
+              You will pay <strong>KSh {kesAmount.toLocaleString()}</strong>
+              <span>Exchange rate: 1 USD = {rate.toFixed(2)} KES</span>
             </div>
           )}
         </section>
 
         {method.id === "mpesa" && (
           <section className="deposit__section">
-            <label className="deposit__label" htmlFor="deposit-phone">M-Pesa phone number</label>
+            <label className="deposit__label" htmlFor="deposit-phone">Your M-Pesa number</label>
             <input
               id="deposit-phone"
               className="deposit__input"
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="2547XXXXXXXX"
+              placeholder="e.g. 0712 345 678"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
@@ -311,14 +269,11 @@ export default function Deposit() {
           {loading
             ? (pendingTracking ? "Waiting for M-Pesa confirmation…" : "Preparing payment…")
             : showKes
-              ? <>Continue to secure payment <LuExternalLink size={16} strokeWidth={2} /></>
-              : <>Enter an amount <LuExternalLink size={16} strokeWidth={2} /></>}
+              ? <>Continue <LuExternalLink size={16} strokeWidth={2} /></>
+              : <>Enter an amount to continue <LuExternalLink size={16} strokeWidth={2} /></>}
         </button>
       </form>
 
-      <p className="deposit__credit" aria-label={CREDIT_TEXT}>
-        <Typewriter text={CREDIT_TEXT} />
-      </p>
     </div>
   );
 }
