@@ -1734,46 +1734,82 @@
   }
 }
 
-/* Pay button — smooth sliding shine */
-.deposit__submit {
+
+
+/* Slide to Pay */
+.deposit__slide {
   position: relative;
-  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 62px;
+  width: 100%;
+  padding: 5px;
   overflow: hidden;
-  transform: translateZ(0);
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  border-radius: 999px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-2);
+  color: var(--text);
+  cursor: grab;
 }
 
-.deposit__submit::after {
-  content: "";
+.deposit__slide:active { cursor: grabbing; }
+
+.deposit__slide:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.deposit__slide-fill {
   position: absolute;
-  top: -50%;
-  left: -75%;
-  width: 45%;
-  height: 200%;
-  background: linear-gradient(
-    105deg,
-    transparent,
-    rgba(255,255,255,.32),
-    transparent
-  );
-  transform: skewX(-20deg);
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: calc(var(--slide-progress, 0) * 100%);
+  border-radius: inherit;
+  background: var(--red);
+  transition: width .08s linear;
+}
+
+.deposit__slide-label {
+  position: relative;
+  z-index: 1;
+  font-size: 15px;
+  font-weight: 750;
   pointer-events: none;
 }
 
-.deposit__submit:not(:disabled):hover::after,
-.deposit__submit:not(:disabled):focus-visible::after {
-  animation: pay-button-slide .7s ease;
+.deposit__slide-knob {
+  position: absolute;
+  z-index: 2;
+  left: calc(5px + (100% - 68px) * var(--slide-progress, 0));
+  top: 5px;
+  width: 52px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #fff;
+  color: #171717;
+  font-size: 32px;
+  line-height: 1;
+  box-shadow: 0 2px 9px rgba(0,0,0,.2);
+  pointer-events: none;
 }
 
-.deposit__submit:not(:disabled):active {
-  transform: scale(.985);
+.deposit__slide.is-paid {
+  background: #087f5b;
+  border-color: #087f5b;
+  color: #fff;
+  cursor: default;
 }
 
-@keyframes pay-button-slide {
-  from { left: -75%; }
-  to { left: 135%; }
+.deposit__slide.is-paid .deposit__slide-label {
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deposit__submit::after { animation: none !important; }
-  .deposit__submit { transition: none; }
+  .deposit__slide-fill { transition: none; }
 }

@@ -32,6 +32,28 @@ export default function Deposit() {
   const [activeProvider, setActiveProvider] = useState("pesapal");
   const [pendingTracking, setPendingTracking] = useState("");
   const [paymentMessage, setPaymentMessage] = useState("");
+  const [slideProgress, setSlideProgress] = useState(0);
+  const [slideDragging, setSlideDragging] = useState(false);
+
+  const updateSlide = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const travel = Math.max(1, rect.width - 58);
+    const progress = Math.max(0, Math.min(1, (event.clientX - rect.left - 29) / travel));
+    setSlideProgress(progress);
+    return progress;
+  };
+
+  const finishSlide = (event) => {
+    if (!slideDragging) return;
+    const progress = updateSlide(event);
+    setSlideDragging(false);
+    if (progress >= 0.92 && canSubmit) {
+      setSlideProgress(1);
+      submit({ preventDefault() {} });
+    } else {
+      setSlideProgress(0);
+    }
+  };
 
   // A redirect to Pesapal followed by a browser back does not remount this
   // component — bfcache restores it with whatever state was last rendered,
@@ -265,12 +287,49 @@ export default function Deposit() {
           </div>
         )}
 
-        <button type="submit" className="deposit__submit" disabled={!canSubmit}>
-          {loading
-            ? (pendingTracking ? "Waiting for M-Pesa confirmation…" : "Preparing payment…")
-            : showKes
-              ? <>Continue <LuExternalLink size={16} strokeWidth={2} /></>
-              : <>Enter an amount to continue <LuExternalLink size={16} strokeWidth={2} /></>}
+        <button
+          type="button"
+          className={`deposit__submit deposit__slide ${paymentMessage.startsWith("Payment received.") ? "is-paid" : ""}`}
+          disabled={!canSubmit}
+          style={{ "--slide-progress": slideProgress }}
+          onPointerDown={(event) => {
+            if (!canSubmit) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setSlideDragging(true);
+            updateSlide(event);
+          }}
+          onPointerMove={(event) => {
+            if (slideDragging) updateSlide(event);
+          }}
+          onPointerUp={finishSlide}
+          onPointerCancel={() => {
+            setSlideDragging(false);
+            setSlideProgress(0);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowRight" && canSubmit) {
+              event.preventDefault();
+              setSlideProgress((value) => {
+                const next = Math.min(1, value + 0.2);
+                if (next >= 1) submit({ preventDefault() {} });
+                return next;
+              });
+            }
+            if (event.key === "Escape") setSlideProgress(0);
+          }}
+          aria-label="Slide to pay"
+        >
+          <span className="deposit__slide-fill" />
+          <span className="deposit__slide-label">
+            {paymentMessage.startsWith("Payment received.")
+              ? `✓ Paid · $${amountNum.toFixed(2)}`
+              : loading
+                ? (pendingTracking ? "Waiting for M-Pesa confirmation…" : "Preparing payment…")
+                : "Slide to Pay"}
+          </span>
+          {!loading && !paymentMessage.startsWith("Payment received.") && (
+            <span className="deposit__slide-knob">›</span>
+          )}
         </button>
       </form>
 
