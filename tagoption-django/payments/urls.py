@@ -8,4 +8,5 @@ urlpatterns = [
     path("payments/status/<str:order_tracking_id>", views.status),
     path("payments/ipn", views.ipn),
     path("payments/callback", views.callback),
+    path("payments/daraja/callback", views.daraja_callback),
 ]

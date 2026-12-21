@@ -62,6 +62,9 @@ class Deposit(models.Model):
 
     reference = models.CharField(max_length=64, unique=True)
     order_tracking_id = models.CharField(max_length=80, unique=True, null=True, blank=True)
+    provider = models.CharField(max_length=16, default="pesapal")
+    checkout_request_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    merchant_request_id = models.CharField(max_length=100, blank=True, default="")
     redirect_url = models.URLField(max_length=400, blank=True, default="")
     confirmation_code = models.CharField(max_length=64, blank=True, default="")
 
