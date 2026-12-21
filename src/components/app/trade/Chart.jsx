@@ -134,7 +134,9 @@ export default function Chart({
         </svg>
         ) : (
           <div className="chart__waiting">
-            <span className="chart__waiting-dot" />
+            <span className="chart__bars-spinner" aria-hidden="true">
+      <i /><i /><i /><i />
+    </span>
             <span>Waiting for live market data</span>
           </div>
         )}
