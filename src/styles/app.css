@@ -4403,3 +4403,33 @@
     padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
   }
 }
+
+/* Live chart startup state */
+.chart__waiting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chart__waiting-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px rgba(255,45,85,.10);
+  animation: chartPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes chartPulse {
+  50% {
+    opacity: .35;
+    transform: scale(.8);
+  }
+}

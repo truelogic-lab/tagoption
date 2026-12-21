@@ -78,6 +78,7 @@ export default function Chart({
   const { pathD, areaD, lastX, lastY } = useMemo(() => buildPath(series), [series]);
 
   const up = change >= 0;
+  const hasHistory = Array.isArray(series) && series.length >= 2;
 
   // Ticks are evenly spaced at TICK_MS. Labels derive from the series length,
   // not hardcoded strings, so they stay correct when the window changes.
@@ -108,6 +109,7 @@ export default function Chart({
       )}
 
       <div className="chart__canvas">
+        {hasHistory ? (
         <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="none">
           <defs>
             <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
@@ -130,6 +132,12 @@ export default function Chart({
           <circle cx={lastX} cy={lastY} r="8" fill="#3b82f6" opacity="0.18" />
           <circle cx={lastX} cy={lastY} r="3.5" fill="#60a5fa" />
         </svg>
+        ) : (
+          <div className="chart__waiting">
+            <span className="chart__waiting-dot" />
+            <span>Waiting for live market data</span>
+          </div>
+        )}
 
         <div className="chart__zoom">
           <button onClick={onZoomIn} disabled={!canZoomIn} aria-label="Zoom in" title="Zoom in">
