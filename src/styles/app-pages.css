@@ -1813,3 +1813,71 @@
 @media (prefers-reduced-motion: reduce) {
   .deposit__slide-fill { transition: none; }
 }
+
+
+/* Slide to Withdraw */
+.withdraw__slide {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 62px;
+  padding: 5px;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  border-radius: 999px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-2);
+  color: var(--text);
+  cursor: grab;
+}
+
+.withdraw__slide:active { cursor: grabbing; }
+
+.withdraw__slide:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.withdraw__slide-fill {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: calc(var(--slide-progress, 0) * 100%);
+  border-radius: inherit;
+  background: var(--green);
+  transition: width .08s linear;
+}
+
+.withdraw__slide-label {
+  position: relative;
+  z-index: 1;
+  font-size: 14px;
+  font-weight: 750;
+  pointer-events: none;
+}
+
+.withdraw__slide-knob {
+  position: absolute;
+  z-index: 2;
+  left: calc(5px + (100% - 68px) * var(--slide-progress, 0));
+  top: 5px;
+  width: 52px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #fff;
+  color: #171717;
+  font-size: 32px;
+  line-height: 1;
+  box-shadow: 0 2px 9px rgba(0,0,0,.2);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .withdraw__slide-fill { transition: none; }
+}

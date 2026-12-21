@@ -58,6 +58,28 @@ export default function Withdraw() {
   const [amount, setAmount] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
+  const [slideProgress, setSlideProgress] = useState(0);
+  const [slideDragging, setSlideDragging] = useState(false);
+
+  const updateSlide = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const travel = Math.max(1, rect.width - 58);
+    const progress = Math.max(0, Math.min(1, (event.clientX - rect.left - 29) / travel));
+    setSlideProgress(progress);
+    return progress;
+  };
+
+  const finishSlide = (event) => {
+    if (!slideDragging) return;
+    const progress = updateSlide(event);
+    setSlideDragging(false);
+    if (progress >= 0.92 && canWithdraw) {
+      setSlideProgress(1);
+      submit({ preventDefault() {} });
+    } else {
+      setSlideProgress(0);
+    }
+  };
 
   const balance = Number(store.balance || 0);
   const amountNum = Number(amount) || 0;
@@ -159,15 +181,33 @@ export default function Withdraw() {
         )}
 
         <button
-          type="submit"
-          className="withdraw__submit"
-          disabled={step === "submitting" || tooSmall || tooMuch || !phoneValid || amount === ""}
+          type="button"
+          className={`withdraw__submit withdraw__slide ${step === "submitting" ? "is-loading" : ""}`}
+          disabled={!canWithdraw}
+          style={{ "--slide-progress": slideProgress }}
+          onPointerDown={(event) => {
+            if (!canWithdraw) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setSlideDragging(true);
+            updateSlide(event);
+          }}
+          onPointerMove={(event) => {
+            if (slideDragging) updateSlide(event);
+          }}
+          onPointerUp={finishSlide}
+          onPointerCancel={() => {
+            setSlideDragging(false);
+            setSlideProgress(0);
+          }}
+          aria-label="Slide to withdraw"
         >
-          {step === "submitting"
-            ? "Submitting…"
-            : tooMuch
-              ? "Amount exceeds balance"
-              : `Withdraw $${amountNum.toFixed(2)}`}
+          <span className="withdraw__slide-fill" />
+          <span className="withdraw__slide-label">
+            {step === "submitting" ? "Submitting withdrawal…" :
+              tooMuch ? "Amount exceeds balance" :
+              `Slide to Withdraw · $${amountNum.toFixed(2)}`}
+          </span>
+          {step !== "submitting" && <span className="withdraw__slide-knob">›</span>}
         </button>
       </form>
 
