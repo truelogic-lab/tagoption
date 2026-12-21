@@ -1,5 +1,7 @@
 from decimal import Decimal
+import math
 
+from django.conf import settings
 from django.db import transaction as db_transaction
 from django.db.models import BigIntegerField, Case, Count, F, Q, Sum, When
 from django.utils import timezone
@@ -233,8 +235,8 @@ def manual_deposit(request, user_id):
         amount = float(amount)
     except (TypeError, ValueError):
         return Response({"error": "Invalid amount"}, status=400)
-    if amount <= 0:
-        return Response({"error": "Invalid amount"}, status=400)
+    if not math.isfinite(amount) or amount <= 0 or amount > settings.MAX_ADMIN_ADJUSTMENT:
+        return Response({"error": "Invalid or excessive amount"}, status=400)
 
     amount_cents = int(round(amount * 100))
 
@@ -654,6 +656,8 @@ def adjust_user(request, user_id):
         amount = float(amount)
     except (TypeError, ValueError):
         return Response({"error": "Invalid amount"}, status=400)
+    if not math.isfinite(amount) or abs(amount) > settings.MAX_ADMIN_ADJUSTMENT:
+        return Response({"error": "Invalid or excessive amount"}, status=400)
     if not reason:
         return Response({"error": "reason is required"}, status=400)
 
