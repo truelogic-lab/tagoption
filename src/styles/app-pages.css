@@ -1733,3 +1733,47 @@
     padding: 11px;
   }
 }
+
+/* Pay button — smooth sliding shine */
+.deposit__submit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+.deposit__submit::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -75%;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    rgba(255,255,255,.32),
+    transparent
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+
+.deposit__submit:not(:disabled):hover::after,
+.deposit__submit:not(:disabled):focus-visible::after {
+  animation: pay-button-slide .7s ease;
+}
+
+.deposit__submit:not(:disabled):active {
+  transform: scale(.985);
+}
+
+@keyframes pay-button-slide {
+  from { left: -75%; }
+  to { left: 135%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deposit__submit::after { animation: none !important; }
+  .deposit__submit { transition: none; }
+}
