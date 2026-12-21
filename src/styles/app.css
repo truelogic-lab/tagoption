@@ -4529,3 +4529,50 @@
   outline: 2px solid var(--red);
   outline-offset: 3px;
 }
+
+/* Horizontal airplane flight animation */
+.drawer__toggle--plane {
+  overflow: hidden;
+}
+
+.drawer__toggle--plane .drawer__toggle-plane {
+  top: 6px;
+  left: 6px;
+  transform: rotate(90deg);
+  transition:
+    left .38s cubic-bezier(.2,.8,.2,1),
+    transform .38s ease,
+    color .2s ease;
+}
+
+.drawer__toggle--plane.is-on .drawer__toggle-plane {
+  left: 31px;
+  transform: rotate(90deg);
+  animation: airplane-fly-right .45s ease-out;
+}
+
+.drawer__toggle--plane:not(.is-on) .drawer__toggle-plane {
+  left: 6px;
+  transform: rotate(90deg);
+  animation: airplane-fly-left .45s ease-out;
+}
+
+@keyframes airplane-fly-right {
+  0% { transform: translateX(-5px) rotate(90deg); }
+  55% { transform: translateX(3px) rotate(90deg); }
+  100% { transform: translateX(0) rotate(90deg); }
+}
+
+@keyframes airplane-fly-left {
+  0% { transform: translateX(5px) rotate(90deg); }
+  55% { transform: translateX(-3px) rotate(90deg); }
+  100% { transform: translateX(0) rotate(90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer__toggle--plane,
+  .drawer__toggle--plane .drawer__toggle-plane {
+    animation: none !important;
+    transition: none !important;
+  }
+}
