@@ -18,6 +18,18 @@ from wallet.models import Balance, Transaction, Withdrawal
 from .audit import record
 from .overview_extras import previous_and_current, seven_day_trend
 from .permissions import require_admin
+def _amount_to_cents(value):
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+
+    if not amount.is_finite() or amount != amount.quantize(Decimal("0.01")):
+        return None
+
+    return int(amount * 100)
+
+
 from .serializers import (
     AdminUserSerializer,
     AdminTradeSerializer,
@@ -231,14 +243,15 @@ def manual_deposit(request, user_id):
 
     if not amount:
         return Response({"error": "amount is required"}, status=400)
-    try:
-        amount = float(amount)
-    except (TypeError, ValueError):
-        return Response({"error": "Invalid amount"}, status=400)
-    if not math.isfinite(amount) or amount <= 0 or amount > settings.MAX_ADMIN_ADJUSTMENT:
-        return Response({"error": "Invalid or excessive amount"}, status=400)
+    amount_cents = _amount_to_cents(amount)
+    if (
+        amount_cents is None
+        or amount_cents <= 0
+        or amount_cents > int(Decimal(str(settings.MAX_ADMIN_ADJUSTMENT)) * 100)
+    ):
+        return Response({"error": "Invalid, excessive, or unsupported precision"}, status=400)
 
-    amount_cents = int(round(amount * 100))
+    amount = Decimal(amount_cents) / 100
 
     with db_transaction.atomic():
         bal = Balance.objects.select_for_update().get_or_create(user=user)[0]
@@ -667,16 +680,17 @@ def adjust_user(request, user_id):
 
     if amount is None:
         return Response({"error": "amount is required"}, status=400)
-    try:
-        amount = float(amount)
-    except (TypeError, ValueError):
-        return Response({"error": "Invalid amount"}, status=400)
-    if not math.isfinite(amount) or abs(amount) > settings.MAX_ADMIN_ADJUSTMENT:
-        return Response({"error": "Invalid or excessive amount"}, status=400)
+    cents = _amount_to_cents(amount)
+    if (
+        cents is None
+        or cents == 0
+        or abs(cents) > int(Decimal(str(settings.MAX_ADMIN_ADJUSTMENT)) * 100)
+    ):
+        return Response({"error": "Invalid, excessive, or zero adjustment"}, status=400)
     if not reason:
         return Response({"error": "reason is required"}, status=400)
 
-    cents = int(round(amount * 100))
+    amount = Decimal(cents) / 100
 
     with db_transaction.atomic():
         bal = Balance.objects.select_for_update().get_or_create(user=user)[0]

@@ -1,4 +1,5 @@
 import math
+from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.db import transaction as db_transaction
 from rest_framework.decorators import api_view, permission_classes
@@ -26,7 +27,7 @@ def _create_withdrawal(user, amount, method, destination):
     with db_transaction.atomic():
         Balance.objects.get_or_create(user=user)
         bal = Balance.objects.select_for_update().get(user=user)
-        amount_cents = int(round(amount * 100))
+        amount_cents = int(amount * 100)
         if bal.balance_cents < amount_cents:
             return None, "Insufficient balance"
 
@@ -73,16 +74,17 @@ def _parse_withdrawal_body(request, require_destination):
         return None, None, None, "destination is required"
 
     try:
-        amount = float(amount)
-    except (TypeError, ValueError, OverflowError):
+        amount = Decimal(str(amount))
+    except (InvalidOperation, TypeError, ValueError):
         return None, None, None, "Invalid amount"
 
     if (
-        not math.isfinite(amount)
+        not amount.is_finite()
         or amount <= 0
-        or amount > settings.MAX_WITHDRAWAL
+        or amount != amount.quantize(Decimal("0.01"))
+        or amount > Decimal(str(settings.MAX_WITHDRAWAL))
     ):
-        return None, None, None, "Invalid or excessive amount"
+        return None, None, None, "Invalid, excessive, or unsupported precision"
 
     return amount, method, destination or method, None
 
