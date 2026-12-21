@@ -4489,3 +4489,43 @@
   0%, 100% { height: 7px; opacity: .45; }
   50% { height: 19px; opacity: 1; }
 }
+
+
+/* Airplane-style light / dark mode switch */
+.drawer__toggle--plane {
+  width: 52px;
+  height: 28px;
+  border-radius: 30px;
+  background: #d7dce3;
+  border: 1px solid rgba(100, 116, 139, .18);
+  transition: background .25s ease, border-color .25s ease;
+}
+
+.drawer__toggle--plane::after {
+  display: none;
+}
+
+.drawer__toggle--plane.is-on {
+  background: #343b49;
+  border-color: #515c70;
+}
+
+.drawer__toggle-plane {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  color: #374151;
+  transform: rotate(-35deg);
+  transition: left .25s ease, color .25s ease, transform .25s ease;
+}
+
+.drawer__toggle--plane.is-on .drawer__toggle-plane {
+  left: 31px;
+  color: #fff;
+  transform: rotate(0deg);
+}
+
+.drawer__toggle--plane:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}

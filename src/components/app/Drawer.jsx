@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   LuX, LuSettings, LuCircleArrowDown, LuCircleArrowUp,
   LuClock, LuGift, LuMoon, LuCircleHelp, LuShieldCheck, LuMessageCircle,
-  LuLogOut, LuChevronRight,
+  LuLogOut, LuChevronRight, LuPlane,
 } from "react-icons/lu";
 import { clearSession } from "../../lib/auth";
 
@@ -112,15 +112,17 @@ export default function Drawer({ open, onClose, user, darkTheme, onToggleDark })
             <div className="drawer__row drawer__row--static">
               <span className="drawer__row-label">
                 <LuMoon {...ICON_PROPS} />
-                <span>Dark theme</span>
+                <span>{darkTheme ? "Dark mode" : "Light mode"}</span>
               </span>
               <button
                 type="button"
-                className={`drawer__toggle ${darkTheme ? "is-on" : ""}`}
+                className={`drawer__toggle drawer__toggle--plane ${darkTheme ? "is-on" : ""}`}
                 onClick={onToggleDark}
-                aria-label="Toggle dark theme"
+                aria-label={`Switch to ${darkTheme ? "light" : "dark"} mode`}
                 aria-pressed={darkTheme}
-              />
+              >
+                <LuPlane className="drawer__toggle-plane" size={13} />
+              </button>
             </div>
           </section>
         </nav>
