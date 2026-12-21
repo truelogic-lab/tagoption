@@ -15,7 +15,7 @@ from .provider_secrets import decrypt_secret, ProviderSecretError
 
 log = logging.getLogger(__name__)
 
-_TOKEN_CACHE = {"value": None, "expires_at": 0.0}
+_TOKEN_CACHE = {}
 _TIMEOUT = 10
 _TOKEN_TTL = 4 * 60
 
@@ -28,17 +28,8 @@ def _config():
     return PaymentProviderConfig.objects.filter(id=1).first()
 
 
-def _base():
-    row = _config()
-    if row:
-        if row.pesapal_environment == "production":
-            return "https://pay.pesapal.com/v3"
-        return "https://cybqa.pesapal.com/pesapalv3"
-    return settings.PESAPAL_BASE_URL.rstrip("/")
-
-
-def _credentials():
-    row = _config()
+def _credentials(row=None):
+    row = row if row is not None else _config()
     try:
         if row and row.pesapal_consumer_key_encrypted and row.pesapal_consumer_secret_encrypted:
             return (
@@ -54,31 +45,64 @@ def _credentials():
     )
 
 
+def _base(row=None):
+    row = row if row is not None else _config()
+
+    # Admin-selected environment applies when admin credentials are configured.
+    if row and row.pesapal_consumer_key_encrypted and row.pesapal_consumer_secret_encrypted:
+        if row.pesapal_environment == "production":
+            return "https://pay.pesapal.com/v3"
+        return "https://cybqa.pesapal.com/pesapalv3"
+
+    # Preserve existing environment-variable deployments.
+    configured_base = getattr(settings, "PESAPAL_BASE_URL", "")
+    if configured_base:
+        return configured_base.rstrip("/")
+
+    if row and row.pesapal_environment == "production":
+        return "https://pay.pesapal.com/v3"
+    return "https://cybqa.pesapal.com/pesapalv3"
+
+
 def _ipn_url():
     row = _config()
-    return (row.pesapal_ipn_url if row and row.pesapal_ipn_url
-            else getattr(settings, "PESAPAL_IPN_URL", ""))
+    return (
+        row.pesapal_ipn_url if row and row.pesapal_ipn_url
+        else getattr(settings, "PESAPAL_IPN_URL", "")
+    )
 
 
 def _callback_url():
     row = _config()
-    return (row.pesapal_callback_url if row and row.pesapal_callback_url
-            else getattr(settings, "PESAPAL_CALLBACK_URL", ""))
+    return (
+        row.pesapal_callback_url if row and row.pesapal_callback_url
+        else getattr(settings, "PESAPAL_CALLBACK_URL", "")
+    )
 
 
 def request_token():
-    now = time.time()
-    if _TOKEN_CACHE["value"] and _TOKEN_CACHE["expires_at"] > now + 30:
-        return _TOKEN_CACHE["value"]
+    row = _config()
+    base_url = _base(row)
+    consumer_key, consumer_secret = _credentials(row)
 
-    consumer_key, consumer_secret = _credentials()
     if not consumer_key or not consumer_secret:
         raise PesapalError("Pesapal credentials not configured")
 
+    # A token is valid only for the exact environment and credential pair.
+    cache_key = (base_url, consumer_key, consumer_secret)
+    now = time.time()
+    cached = _TOKEN_CACHE.get(cache_key)
+
+    if cached and cached["expires_at"] > now + 30:
+        return cached["value"]
+
     try:
         response = requests.post(
-            f"{_base()}/api/Auth/RequestToken",
-            json={"consumer_key": consumer_key, "consumer_secret": consumer_secret},
+            f"{base_url}/api/Auth/RequestToken",
+            json={
+                "consumer_key": consumer_key,
+                "consumer_secret": consumer_secret,
+            },
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             timeout=_TIMEOUT,
         )
@@ -91,19 +115,27 @@ def request_token():
         raise PesapalError("Pesapal returned an invalid authentication response") from exc
 
     if not response.ok or not data.get("token"):
-        raise PesapalError(data.get("message") or f"Pesapal auth failed ({response.status_code})")
+        raise PesapalError(
+            data.get("message") or f"Pesapal auth failed ({response.status_code})"
+        )
 
-    _TOKEN_CACHE["value"] = data["token"]
-    _TOKEN_CACHE["expires_at"] = now + _TOKEN_TTL
-    return data["token"]
+    token = data["token"]
+    _TOKEN_CACHE[cache_key] = {
+        "value": token,
+        "expires_at": now + _TOKEN_TTL,
+    }
+    return token
 
 
 def _authed(method, path, json_body=None):
+    row = _config()
+    base_url = _base(row)
     token = request_token()
+
     try:
         response = requests.request(
             method,
-            f"{_base()}{path}",
+            f"{base_url}{path}",
             json=json_body,
             headers={
                 "Content-Type": "application/json",
@@ -132,8 +164,11 @@ def ensure_ipn():
     if not url:
         raise PesapalError("Pesapal IPN URL not configured")
 
+    base_url = _base()
     existing = PesapalConfig.objects.filter(id=1).first()
-    if existing and existing.ipn_url == url:
+
+    # Never reuse an IPN registration from a different Pesapal environment.
+    if existing and existing.ipn_url == url and existing.base_url == base_url:
         return existing.ipn_id
 
     data = _authed(
@@ -147,13 +182,19 @@ def ensure_ipn():
 
     ipn_id = data.get("ipn_id")
     if not ipn_id:
-        raise PesapalError((data.get("error") or {}).get("message") or "IPN registration failed")
+        raise PesapalError(
+            (data.get("error") or {}).get("message") or "IPN registration failed"
+        )
 
     PesapalConfig.objects.update_or_create(
         id=1,
-        defaults={"ipn_id": ipn_id, "ipn_url": url},
+        defaults={
+            "ipn_id": ipn_id,
+            "ipn_url": url,
+            "base_url": base_url,
+        },
     )
-    log.info("Pesapal IPN registered: %s", url)
+    log.info("Pesapal IPN registered for configured environment")
     return ipn_id
 
 

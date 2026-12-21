@@ -17,6 +17,7 @@ class PesapalConfig(models.Model):
     id = models.IntegerField(primary_key=True, default=1, editable=False)
     ipn_id = models.CharField(max_length=80)
     ipn_url = models.CharField(max_length=200)
+    base_url = models.CharField(max_length=200, blank=True, default="")
     registered_at = models.DateTimeField(auto_now=True)
 
 
@@ -103,11 +104,6 @@ class PaymentProviderConfig(models.Model):
     )
     daraja_shortcode = models.CharField(max_length=7, blank=True, default="")
     daraja_callback_url = models.URLField(max_length=400, blank=True, default="")
-    pesapal_environment = models.CharField(max_length=16, choices=ENVIRONMENTS, default="sandbox")
-    pesapal_consumer_key_encrypted = models.TextField(blank=True, default="")
-    pesapal_consumer_secret_encrypted = models.TextField(blank=True, default="")
-    pesapal_ipn_url = models.URLField(max_length=400, blank=True, default="")
-    pesapal_callback_url = models.URLField(max_length=400, blank=True, default="")
     consumer_key_encrypted = models.TextField(blank=True, default="")
     consumer_secret_encrypted = models.TextField(blank=True, default="")
     passkey_encrypted = models.TextField(blank=True, default="")
