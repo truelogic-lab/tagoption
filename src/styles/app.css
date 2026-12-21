@@ -4619,3 +4619,412 @@
     transition: none;
   }
 }
+
+/* Positions — professional trading dashboard */
+.app .positions {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding-bottom: 28px;
+}
+
+/* Main navigation */
+.app .positions__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  margin: 12px 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-2);
+}
+
+.app .positions__tab {
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 5px;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background .18s ease, color .18s ease;
+}
+
+.app .positions__tab.is-active {
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+
+.app .positions__tab.is-active svg {
+  color: var(--red);
+}
+
+.app .positions__count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Trade filters */
+.app .positions__filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 17px 16px 12px;
+}
+
+.app .positions__filter {
+  min-height: 30px;
+  padding: 5px 13px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.app .positions__filter.is-active {
+  color: var(--text);
+  background: var(--bg-2);
+  border-color: var(--border-2);
+  box-shadow: none;
+}
+
+/* Closed-trade performance */
+.app .positions__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 8px 14px 14px;
+  padding: 15px 8px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+}
+
+.app .positions__stat {
+  min-width: 0;
+  padding: 2px 10px;
+  align-items: flex-start;
+  gap: 5px;
+  border-right: 1px solid var(--border);
+}
+
+.app .positions__stat:last-child {
+  border-right: 0;
+}
+
+.app .positions__stat span {
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .15px;
+  text-transform: none;
+}
+
+.app .positions__stat strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+}
+
+/* Open position list */
+.app .positions__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0 14px 24px;
+}
+
+.app .position {
+  margin: 0 0 10px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+.app .position__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.app .position__market {
+  min-width: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.15px;
+}
+
+.app .position__contract {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.app .position__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  color: var(--text-2);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.app .position__row strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.app .position__row strong.position__win {
+  color: var(--green);
+}
+
+.app .position__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.app .position__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.app .position__live svg {
+  color: var(--red);
+}
+
+/* Closed positions */
+.app .history {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.app .history__left {
+  min-width: 0;
+  gap: 10px;
+}
+
+.app .history__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-2);
+}
+
+.app .history__left strong {
+  display: block;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.app .history__left span {
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+
+.app .history__right {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.app .history__right strong {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.app .history__stake {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+
+/* Transactions */
+.app .tx-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.app .tx-row__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-2);
+}
+
+.app .tx-row__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.app .tx-row__body strong {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.app .tx-row__body span {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+
+.app .tx-row__right strong {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Empty state — remove decorative icon treatment */
+.app .positions__empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  padding: 58px 22px;
+  text-align: center;
+}
+
+.app .positions__empty-icon {
+  display: none;
+}
+
+.app .positions__empty h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.app .positions__empty p {
+  max-width: 270px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.app .positions__empty-cta {
+  margin-top: 12px;
+  min-height: 39px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* Loading and error states */
+.app .positions__skeleton {
+  margin: 0 0 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+}
+
+.app .positions__error {
+  margin: 12px 14px;
+  border-radius: 9px;
+  box-shadow: none;
+}
+
+@media (max-width: 420px) {
+  .app .positions__tabs {
+    margin-left: 10px;
+    margin-right: 10px;
+  }
+
+  .app .positions__tab {
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .app .positions__list {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .app .positions__stats {
+    margin-left: 10px;
+    margin-right: 10px;
+  }
+
+  .app .positions__stat {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .positions__tab,
+  .app .positions__filter {
+    transition: none;
+  }
+}
